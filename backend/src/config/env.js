@@ -4,8 +4,13 @@ import { z } from 'zod';
 
 // Load the root environment file independently
 // of the current working directory.
+const isTest = process.env.NODE_ENV === 'test';
+
 const envPath = fileURLToPath(
-  new URL('../../../.env', import.meta.url)
+  new URL(
+    isTest ? '../../../.env.test' : '../../../.env',
+    import.meta.url
+  )
 );
 
 dotenv.config({
@@ -24,6 +29,16 @@ const envSchema = z.object({
     .min(1)
     .max(65535)
     .default(5000),
+
+  DATABASE_URL: z
+  .string()
+  .url()
+  .refine(
+    (value) =>
+      value.startsWith('postgresql://') ||
+      value.startsWith('postgres://'),
+    'DATABASE_URL must be a PostgreSQL URL'
+  ),
 
   CORS_ORIGIN: z
     .string()
@@ -54,4 +69,28 @@ if (!result.success) {
   );
 }
 
+if (result.data.NODE_ENV === 'test') {
+  const databaseUrl = new URL(
+    result.data.DATABASE_URL
+  );
+
+  const databaseName = decodeURIComponent(
+    databaseUrl.pathname.slice(1)
+  );
+
+  const allowedHosts = [
+    'localhost',
+    '127.0.0.1',
+    '[::1]',
+  ];
+
+  if (
+    databaseName !== 'krikbuzz_live_test' ||
+    !allowedHosts.includes(databaseUrl.hostname)
+  ) {
+    throw new Error(
+      'Unsafe test database configuration'
+    );
+  }
+}
 export const env = Object.freeze(result.data);
