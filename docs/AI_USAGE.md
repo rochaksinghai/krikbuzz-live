@@ -1,4 +1,4 @@
-﻿# AI Usage Log
+# AI Usage Log
 
 ## 22 December 2026
 
@@ -33,4 +33,3 @@ Local verification:
 - All 4 contract tests passed
 - npm audit reported zero vulnerabilities
 - GET /api/health returned the required response
-
