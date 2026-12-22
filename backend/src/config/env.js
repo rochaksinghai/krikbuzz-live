@@ -2,8 +2,7 @@ import dotenv from 'dotenv';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 
-// Load the root environment file independently
-// of the current working directory.
+// Load the appropriate root environment file.
 const isTest = process.env.NODE_ENV === 'test';
 
 const envPath = fileURLToPath(
@@ -31,14 +30,22 @@ const envSchema = z.object({
     .default(5000),
 
   DATABASE_URL: z
-  .string()
-  .url()
-  .refine(
-    (value) =>
-      value.startsWith('postgresql://') ||
-      value.startsWith('postgres://'),
-    'DATABASE_URL must be a PostgreSQL URL'
-  ),
+    .string()
+    .url()
+    .refine(
+      (value) =>
+        value.startsWith('postgresql://') ||
+        value.startsWith('postgres://'),
+      'DATABASE_URL must be a PostgreSQL URL'
+    ),
+
+  JWT_SECRET: z
+    .string()
+    .min(64),
+
+  JWT_EXPIRY: z
+    .enum(['15m', '30m', '1h', '6h', '12h', '1d'])
+    .default('1d'),
 
   CORS_ORIGIN: z
     .string()
@@ -69,6 +76,7 @@ if (!result.success) {
   );
 }
 
+// Prevent tests from accessing non-test databases.
 if (result.data.NODE_ENV === 'test') {
   const databaseUrl = new URL(
     result.data.DATABASE_URL
@@ -93,4 +101,5 @@ if (result.data.NODE_ENV === 'test') {
     );
   }
 }
+
 export const env = Object.freeze(result.data);

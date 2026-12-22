@@ -3,7 +3,9 @@ import cors from 'cors';
 import helmet from 'helmet';
 
 import { env } from './config/env.js';
+
 import healthRoutes from './routes/health.routes.js';
+import authRoutes from './routes/auth.routes.js';
 
 import {
   notFoundHandler,
@@ -35,8 +37,9 @@ app.use(
 
 // API routes
 app.use('/api', healthRoutes);
+app.use('/api/auth', authRoutes);
 
-// Error handling must remain after all routes.
+// Centralized error handling
 app.use(notFoundHandler);
 app.use(errorHandler);
 
