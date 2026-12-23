@@ -6,6 +6,12 @@ import React, {
 
 import { apiRequest } from './api.js';
 
+import VoiceQuestionInput
+  from './VoiceQuestionInput.jsx';
+
+import ReadAnswerButton
+  from './ReadAnswerButton.jsx';
+
 const QUICK_QUESTIONS = [
   'What is the current score?',
   'Who is the top scorer?',
@@ -195,6 +201,11 @@ export default function MatchQAPanel({
         className="qa-form"
         onSubmit={handleSubmit}
       >
+        <VoiceQuestionInput
+          disabled={busy}
+          onTranscript={setQuestion}
+        />
+
         <label htmlFor="match-question">
           Your question
         </label>
@@ -271,6 +282,10 @@ export default function MatchQAPanel({
           </span>
 
           <p>{answer.answer}</p>
+
+          <ReadAnswerButton
+            text={answer.answer}
+          />
 
           <div className="qa-answer-meta">
             <span>

@@ -593,3 +593,18 @@ ChatGPT assisted with:
 - Recorded zero network bytes transferred during the offline test.
 
 Limitations: Requires an initial connected visit. Public HTTPS verification and installed-app launch testing remain pending.
+
+## Phase 18 - Voice Ask the Match
+
+- Added English and Hindi speech recognition.
+- Added user-controlled microphone recording and cancellation.
+- Added permission, timeout and unsupported-browser handling.
+- Added transcript review before question submission.
+- Reused the grounded Ask Match API.
+- Implemented answer speech synthesis playback.
+- Passed eight voice utility tests.
+- Passed all sixteen frontend regression tests.
+- Verified Hindi speech recognition and a Gemini-grounded top scorer answer in Chrome.
+- Passed the production frontend build.
+
+Limitations: Browser speech support and recognition services vary. Audio playback and public HTTPS behavior require additional verification.

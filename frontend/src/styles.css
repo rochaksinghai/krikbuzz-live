@@ -1196,3 +1196,75 @@ a:focus-visible {
 .connection.offline {
   color: #f0c778;
 }
+
+/* Voice match assistant */
+
+.voice-panel {
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 8px;
+}
+
+.voice-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.voice-controls label {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.voice-controls select {
+  min-height: 44px;
+  padding: 8px;
+  background: var(--panel);
+  color: #e8eef4;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.voice-button {
+  min-height: 44px;
+  padding: 10px 14px;
+  background: #203b45;
+  color: var(--accent);
+  border: 1px solid #315a5b;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.voice-button.recording {
+  background: #8d303c;
+  color: white;
+  border-color: #ff9a9a;
+}
+
+.voice-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.voice-status {
+  color: var(--accent);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.voice-controls select:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 520px) {
+  .voice-controls select,
+  .voice-controls .voice-button {
+    flex: 1 1 100%;
+  }
+}
