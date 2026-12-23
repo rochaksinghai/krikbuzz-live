@@ -1,6 +1,7 @@
 import React from 'react';
 import FanPanel from './FanPanel.jsx';
 import MatchQAPanel from './MatchQAPanel.jsx';
+import InningsSummaryPanel from './InningsSummaryPanel.jsx';
 
 import {
   useLiveMatch,
@@ -489,6 +490,13 @@ export default function App() {
 
               <RecentBalls
                 balls={balls}
+              />
+
+              <InningsSummaryPanel
+                key={`summary-${match.id}`}
+                matchId={match.id}
+                cycle={match.currentCycle}
+                innings={match.currentInnings}
               />
 
               <MatchQAPanel

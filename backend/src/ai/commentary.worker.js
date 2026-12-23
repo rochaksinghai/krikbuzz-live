@@ -90,6 +90,8 @@ export function createCommentaryWorker({
 
   minJobIntervalMs = 250,
 
+  idlePollIntervalMs = 1000,
+
   onCommentary = () => {},
 
   onError = (error) => {
@@ -119,7 +121,7 @@ export function createCommentaryWorker({
       return;
     }
 
-    let nextDelay = 1000;
+    let nextDelay = idlePollIntervalMs;
 
     inFlight = Promise.resolve()
       .then(async () => {

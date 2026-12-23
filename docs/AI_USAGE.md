@@ -544,3 +544,36 @@ ChatGPT assisted with:
 - AI generation is asynchronous and may lag the scoreboard.
 - Provider availability and quotas can affect commentary coverage.
 - Sustained production throughput and free-tier availability remain unverified.
+
+## Phase 16 - Grounded AI Innings Highlights
+
+### Implementation
+
+- Implemented automatic AI summaries for completed innings.
+- Generated exactly three unique highlights using Gemini.
+- Grounded all highlights in PostgreSQL match statistics.
+- Implemented score, top scorer, best over, extras and target highlights.
+- Added asynchronous summary processing with retry scheduling.
+- Added concurrent worker isolation and stale-worker protection.
+- Exposed the public innings summaries REST endpoint.
+- Integrated responsive AI innings highlights into the React frontend.
+- Added loading, empty, pending and error states.
+
+### Verification
+
+- All 355 automated tests passed across 24 test suites.
+- Local 50-client WebSocket fan-out recorded maximum latency of 47 ms.
+- Real Gemini innings summaries verified against PostgreSQL statistics.
+- Exactly three distinct grounded highlights verified per summary.
+- Completed summaries persisted in PostgreSQL.
+- Summary REST API verified in local production mode.
+- Production frontend build passed.
+- Verified that the production bundle contains no hardcoded development API URL.
+
+### Limitations
+
+- AI summaries are generated asynchronously.
+- Provider availability and quotas may delay generation.
+- The API exposes the latest four summaries.
+- The frontend displays the latest two summaries.
+- Public cloud deployment and sustained availability remain pending.

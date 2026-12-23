@@ -1095,3 +1095,94 @@ a:focus-visible {
     width: 100%;
   }
 }
+
+/* AI innings highlights */
+
+.innings-summary-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.innings-summary-heading h2 {
+  margin: 0;
+}
+
+.innings-refresh {
+  padding: 8px 14px;
+  min-height: 36px;
+  background: var(--background);
+  color: var(--accent);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.innings-refresh:hover {
+  border-color: var(--accent);
+}
+
+.innings-summary-list {
+  display: grid;
+  gap: 12px;
+}
+
+.innings-summary-card {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #315a5b;
+  border-radius: 12px;
+  background: #203b45;
+}
+
+.innings-summary-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.innings-summary-source {
+  display: block;
+  margin-top: 10px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.innings-highlight-list {
+  margin: 14px 0 0;
+  padding-left: 24px;
+}
+
+.innings-highlight-list li {
+  padding-left: 4px;
+  margin-bottom: 12px;
+  color: #e8eef4;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.innings-highlight-list li:last-child {
+  margin-bottom: 0;
+}
+
+.innings-highlight-list li::marker {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+@media (max-width: 520px) {
+  .innings-summary-card {
+    padding: 12px;
+  }
+
+  .innings-highlight-list {
+    padding-left: 20px;
+  }
+}

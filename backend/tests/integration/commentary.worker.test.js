@@ -64,6 +64,74 @@ function batchFixture(balls) {
   }));
 }
 
+import {
+  getInningsFacts,
+  claimInningsSummaryJob,
+  completeInningsSummaryJob,
+} from '../../src/ai/innings.summary.repository.js';
+
+import {
+  generateInningsSummary,
+} from '../../src/ai/innings.summary.service.js';
+
+import {
+  processNextInningsSummary,
+} from '../../src/ai/innings.summary.worker.js';
+
+async function summaryFixture(facts) {
+  return generateInningsSummary(
+    facts,
+
+    async () => ({
+      blocked: false,
+
+      data: {
+        keys: [
+          'score',
+          'top_scorer',
+          'best_over',
+        ],
+      },
+    })
+  );
+}
+
+async function finishFirstInnings() {
+  await query(
+    `
+      UPDATE matches
+
+      SET overs_limit = 1
+
+      WHERE id = $1
+    `,
+    [matchId]
+  );
+
+  for (let index = 0; index < 6; index++) {
+    await addBall();
+  }
+
+  const result = await query(
+    `
+      SELECT id
+
+      FROM innings
+
+      WHERE match_id = $1
+
+        AND innings_number = 1
+
+        AND status = 'completed'
+    `,
+    [matchId]
+  );
+
+  expect(result.rows).toHaveLength(1);
+
+  return result.rows[0].id;
+}
+
 let matchId;
 
 let databaseVerified = false;
@@ -479,6 +547,216 @@ describe('Database-backed commentary worker', () => {
     expect(
       (await getJob(ball.id)).result
     ).toBe('Recovered result');
+  });
+
+  it('automatically queues a completed innings summary and exposes it through the API', async () => {
+    const inningsId = await finishFirstInnings();
+
+    const facts = await getInningsFacts(
+      inningsId
+    );
+
+    expect(facts.runs).toBe(6);
+
+    expect(facts.wickets).toBe(0);
+
+    expect(facts.legalBalls).toBe(6);
+
+    expect(facts.extras).toBe(0);
+
+    expect(facts.bestOver).toBe(1);
+
+    expect(facts.bestOverRuns).toBe(6);
+
+    expect(facts.topScorers.length)
+      .toBe(2);
+
+    expect(facts.topScorerRuns)
+      .toBe(3);
+
+    const { default: request } =
+      await import('supertest');
+
+    const { default: app } =
+      await import('../../src/app.js');
+
+    const endpoint =
+      `/api/matches/${matchId}/innings-summaries`;
+
+    const pending = await request(app)
+      .get(endpoint);
+
+    expect(pending.status).toBe(200);
+
+    expect(pending.body.summaries[0].status)
+      .toBe('pending');
+
+    const result =
+      await processNextInningsSummary({
+        matchId,
+
+        generate: summaryFixture,
+      });
+
+    expect(result.status).toBe('completed');
+
+    expect(result.summary.highlights)
+      .toHaveLength(3);
+
+    const completed = await request(app)
+      .get(endpoint);
+
+    expect(completed.status).toBe(200);
+
+    expect(completed.body.summaries[0].status)
+      .toBe('completed');
+
+    expect(
+      completed.body.summaries[0].highlights
+    ).toEqual(result.summary.highlights);
+  });
+
+  it('does not summarize an active innings', async () => {
+    const result = await query(
+      `
+        SELECT id
+
+        FROM innings
+
+        WHERE match_id = $1
+          AND status = 'active'
+      `,
+      [matchId]
+    );
+
+    await expect(
+      getInningsFacts(result.rows[0].id)
+    ).resolves.toBeNull();
+
+    const generate = vi.fn(summaryFixture);
+
+    await expect(
+      processNextInningsSummary({
+        matchId,
+        generate,
+      })
+    ).resolves.toBeNull();
+
+    expect(generate).not.toHaveBeenCalled();
+  });
+
+  it('prevents duplicate concurrent summary claims', async () => {
+    await finishFirstInnings();
+
+    const jobs = await Promise.all([
+      claimInningsSummaryJob(matchId),
+
+      claimInningsSummaryJob(matchId),
+
+      claimInningsSummaryJob(matchId),
+    ]);
+
+    expect(
+      jobs.filter(Boolean)
+    ).toHaveLength(1);
+  });
+
+  it('retries failed innings summary generation', async () => {
+    const inningsId = await finishFirstInnings();
+
+    const first =
+      await processNextInningsSummary({
+        matchId,
+
+        generate: async () => {
+          throw new Error('Provider failure');
+        },
+      });
+
+    expect(first.status).toBe('pending');
+
+    await query(
+      `
+        UPDATE ai_jobs
+
+        SET available_at =
+          clock_timestamp() - INTERVAL '1 second'
+
+        WHERE innings_id = $1
+
+          AND job_type = 'innings_summary'
+      `,
+      [inningsId]
+    );
+
+    const recovered =
+      await processNextInningsSummary({
+        matchId,
+
+        generate: summaryFixture,
+      });
+
+    expect(recovered.status).toBe('completed');
+
+    expect(recovered.summary.highlights)
+      .toHaveLength(3);
+  });
+
+  it('prevents stale summary jobs from overwriting completed results', async () => {
+    const inningsId = await finishFirstInnings();
+
+    const stale =
+      await claimInningsSummaryJob(matchId);
+
+    await query(
+      `
+        UPDATE ai_jobs
+
+        SET locked_at =
+          clock_timestamp() - INTERVAL '61 seconds'
+
+        WHERE id = $1
+      `,
+      [stale.id]
+    );
+
+    const recovered =
+      await claimInningsSummaryJob(matchId);
+
+    expect(recovered.attempts).toBe(2);
+
+    const facts = await getInningsFacts(
+      inningsId
+    );
+
+    const summary = await summaryFixture(facts);
+
+    await expect(
+      completeInningsSummaryJob(
+        recovered,
+        summary
+      )
+    ).resolves.toBe(true);
+
+    await expect(
+      completeInningsSummaryJob(
+        stale,
+        summary
+      )
+    ).resolves.toBe(false);
+  });
+
+  it('returns 404 for unknown match summaries', async () => {
+    const { default: request } =
+      await import('supertest');
+
+    const { default: app } =
+      await import('../../src/app.js');
+
+    const response = await request(app)
+      .get('/api/matches/missing-summary-match/innings-summaries');
+
+    expect(response.status).toBe(404);
   });
 
   it('returns null when no commentary job exists', async () => {

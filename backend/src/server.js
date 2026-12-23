@@ -41,6 +41,10 @@ import {
   createRedisBridge,
 } from './redis/redis.bridge.js';
 
+import {
+  processNextInningsSummary,
+} from './ai/innings.summary.worker.js';
+
 const server = createServer(app);
 
 const redisBridge = env.REDIS_URL
@@ -58,6 +62,16 @@ const commentaryWorker = createCommentaryWorker({
   minJobIntervalMs: env.AI_COMMENTARY_INTERVAL_MS,
 
   onCommentary: publishCommentary,
+});
+
+const inningsSummaryWorker = createCommentaryWorker({
+  matchId: env.DEMO_MATCH_ID,
+
+  processJob: processNextInningsSummary,
+
+  minJobIntervalMs: 30000,
+
+  idlePollIntervalMs: 15000,
 });
 
 const websocketHub =
@@ -199,6 +213,12 @@ async function startServer() {
         ) {
           commentaryWorker.start();
 
+          inningsSummaryWorker.start();
+
+          console.log(
+            '[AI] Innings summary worker started'
+          );
+
           console.log(
             '[AI] Commentary worker started'
           );
@@ -243,6 +263,8 @@ async function shutdown(
       scheduler.stop(),
 
       commentaryWorker.stop(),
+
+      inningsSummaryWorker.stop(),
     ]);
 
     await websocketHub.close();

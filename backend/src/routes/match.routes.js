@@ -24,6 +24,10 @@ import {
   getLeaderboard,
 } from '../services/prediction.service.js';
 
+import {
+  getInningsSummaries,
+} from '../ai/innings.summary.repository.js';
+
 const router = Router();
 
 const predictionSchema = z.object({
@@ -147,6 +151,37 @@ router.get(
       return res.status(200).json({
         leaderboard,
       });
+    } catch (error) {
+      return next(error);
+    }
+  }
+);
+
+router.get(
+  '/:id/innings-summaries',
+
+  async (req, res, next) => {
+    try {
+      const matchId = validateMatchId(
+        req.params.id
+      );
+
+      const summaries =
+        await getInningsSummaries(matchId);
+
+      if (summaries === null) {
+        throw new HttpError(
+          404,
+          'Match not found'
+        );
+      }
+
+      res.set('Cache-Control', 'no-store');
+
+      return res.status(200).json({
+        summaries,
+      });
+
     } catch (error) {
       return next(error);
     }
