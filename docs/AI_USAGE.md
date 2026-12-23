@@ -257,3 +257,29 @@ ChatGPT assisted with:
 - Leaderboard scores accumulate across simulation cycles.
 - Live leaderboard frontend integration is pending.
 - Public leaderboard is limited to 100 entries.
+
+## Phase 7B - Fan Interface and Live Leaderboard
+
+### AI assistance
+
+- React fan authentication interface.
+- Upcoming over prediction interface.
+- Prediction submission and history.
+- Live leaderboard polling.
+- Responsive styling and keyboard accessibility.
+- Duplicate local source file cleanup.
+
+### Local verification
+
+- Frontend production build passed.
+- npm audit reported zero known vulnerabilities.
+- Prediction window and leaderboard APIs responded successfully.
+- Browser screenshot confirmed prediction settlement.
+- Adjacent bucket prediction awarded 3 points.
+- Leaderboard displayed scored predictions.
+
+### Known limitations
+
+- JWT is retained in memory and cleared on page reload.
+- Leaderboard refreshes through REST every 2500 milliseconds.
+- Full automated frontend and accessibility testing is pending.

@@ -1,4 +1,5 @@
 import React from 'react';
+import FanPanel from './FanPanel.jsx';
 
 import {
   useLiveMatch,
@@ -486,6 +487,11 @@ export default function App() {
 
               <RecentBalls
                 balls={balls}
+              />
+
+              <FanPanel
+                matchId={match.id}
+                connectionStatus={status}
               />
             </div>
 
