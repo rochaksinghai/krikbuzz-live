@@ -1,4 +1,7 @@
 import express from 'express';
+import { fileURLToPath } from 'node:url';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 
 import qaRoutes
   from './routes/qa.routes.js';
@@ -35,7 +38,37 @@ const app = express();
 
 app.disable('x-powered-by');
 
-app.use(helmet());
+if (env.NODE_ENV === 'production') {
+  const frontendOrigin = new URL(env.CORS_ORIGIN);
+
+  const socketOrigin = new URL(
+    frontendOrigin.origin
+  );
+
+  socketOrigin.protocol =
+    frontendOrigin.protocol === 'https:'
+      ? 'wss:'
+      : 'ws:';
+
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          connectSrc: [
+            "'self'",
+            socketOrigin.origin,
+          ],
+          upgradeInsecureRequests:
+            frontendOrigin.protocol === 'https:'
+              ? []
+              : null,
+        },
+      },
+    })
+  );
+} else {
+  app.use(helmet());
+}
 
 app.use(
   cors({
@@ -89,6 +122,46 @@ app.use(
   '/api/matches',
   qaRoutes
 );
+
+if (env.NODE_ENV === 'production') {
+  const frontendDist = fileURLToPath(
+    new URL(
+      '../../frontend/dist/',
+      import.meta.url
+    )
+  );
+
+  if (
+    !existsSync(
+      join(frontendDist, 'index.html')
+    )
+  ) {
+    throw new Error(
+      'Production frontend build is missing'
+    );
+  }
+
+  const serveFrontend = express.static(
+    frontendDist,
+    {
+      index: 'index.html',
+      redirect: false,
+      fallthrough: true,
+    }
+  );
+
+  app.use((req, res, next) => {
+    if (
+      req.path === '/api' ||
+      req.path.startsWith('/api/') ||
+      req.path === '/ws'
+    ) {
+      return next();
+    }
+
+    return serveFrontend(req, res, next);
+  });
+}
 
 app.use(notFoundHandler);
 
