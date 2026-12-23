@@ -221,8 +221,12 @@ export async function getBallFacts(ballId) {
 
 export async function completeCommentaryJob(
   job,
-  commentary
+  commentary,
+  source = 'gemini'
 ) {
+  if (!['gemini', 'match-data'].includes(source)) {
+    throw new Error('Invalid commentary source');
+  }
   return withTransaction(async (client) => {
     const updated = await client.query(
       `
@@ -260,7 +264,9 @@ export async function completeCommentaryJob(
       `
         UPDATE balls
 
-        SET commentary = $2
+        SET commentary = $2,
+
+            commentary_source = $3
 
         WHERE id = $1
 
@@ -269,6 +275,7 @@ export async function completeCommentaryJob(
       [
         updated.rows[0].ball_id,
         commentary,
+        source,
       ]
     );
 
@@ -301,7 +308,7 @@ export async function completeCommentaryBatch(items) {
   const ballIds = new Set();
 
   const payload = items.map(
-    ({ job, commentary }) => {
+    ({ job, commentary, source = 'gemini' }) => {
       if (
         !job?.id ||
         !job?.ball_id ||
@@ -310,6 +317,7 @@ export async function completeCommentaryBatch(items) {
         typeof commentary !== 'string' ||
         !commentary.trim() ||
         commentary.length > 500 ||
+        !['gemini', 'match-data'].includes(source) ||
         jobIds.has(job.id) ||
         ballIds.has(job.ball_id)
       ) {
@@ -330,6 +338,8 @@ export async function completeCommentaryBatch(items) {
         attempts: job.attempts,
 
         commentary,
+
+        source,
       };
     }
   );
@@ -345,7 +355,8 @@ export async function completeCommentaryBatch(items) {
           job_id uuid,
           ball_id uuid,
           attempts integer,
-          commentary text
+          commentary text,
+          source text
         )
       ),
 
@@ -375,12 +386,14 @@ export async function completeCommentaryBatch(items) {
 
           AND j.status = 'processing'
 
-        RETURNING j.ball_id, j.result
+        RETURNING j.ball_id, j.result, i.source
       )
 
       UPDATE balls b
 
-      SET commentary = c.result
+      SET commentary = c.result,
+
+          commentary_source = c.source
 
       FROM completed c
 

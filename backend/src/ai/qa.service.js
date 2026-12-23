@@ -306,6 +306,7 @@ export async function chooseGroundedAnswer({
 
   try {
     result = await generate({
+      purpose: 'qa',
       systemInstruction: `
 You are a cricket match question classifier.
 

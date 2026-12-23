@@ -1,6 +1,10 @@
 import { env } from '../config/env.js';
 
 import {
+  fallbackInningsSummary,
+} from './grounded.fallback.js';
+
+import {
   claimInningsSummaryJob,
   getInningsFacts,
   completeInningsSummaryJob,
@@ -39,7 +43,22 @@ export async function processNextInningsSummary({
       );
     }
 
-    const summary = await generate(facts);
+    let summary;
+
+    let source = 'gemini';
+
+    try {
+      summary = await generate(facts);
+
+    } catch (error) {
+      if (error?.status !== 503) {
+        throw error;
+      }
+
+      source = 'match-data';
+
+      summary = fallbackInningsSummary(facts);
+    }
 
     const allowed = new Map(
       buildInningsHighlights(facts)
@@ -75,6 +94,11 @@ export async function processNextInningsSummary({
         'Ungrounded innings summary'
       );
     }
+
+    summary = {
+      ...summary,
+      source,
+    };
 
     const completed =
       await completeInningsSummaryJob(

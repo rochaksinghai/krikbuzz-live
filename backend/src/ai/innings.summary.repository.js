@@ -368,6 +368,8 @@ export async function getInningsSummaries(matchId) {
 
     let highlights = [];
 
+    let source = null;
+
     if (status === 'completed') {
       const summary = JSON.parse(row.result);
 
@@ -383,6 +385,10 @@ export async function getInningsSummaries(matchId) {
       }
 
       highlights = summary.highlights;
+
+      source = summary.source === 'match-data'
+        ? 'match-data'
+        : 'gemini';
     }
 
     return {
@@ -397,6 +403,8 @@ export async function getInningsSummaries(matchId) {
       completedAt: row.completedAt,
 
       status,
+
+      source,
 
       highlights,
     };

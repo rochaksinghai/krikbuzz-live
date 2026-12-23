@@ -156,27 +156,37 @@ export function useLiveMatch(
             .map(
               (ball) => [
                 ball.id,
-                ball.commentary,
+
+                {
+                  commentary: ball.commentary,
+
+                  commentarySource:
+                    ball.commentarySource ?? null,
+                },
               ]
             )
         );
 
         setBalls((previous) =>
           previous.map((ball) => {
-            const commentary = updates.get(
+            const update = updates.get(
               ball.id
             );
 
             if (
-              !commentary ||
-              ball.commentary === commentary
+              !update ||
+              (
+                ball.commentary === update.commentary &&
+                ball.commentarySource ===
+                  update.commentarySource
+              )
             ) {
               return ball;
             }
 
             return {
               ...ball,
-              commentary,
+              ...update,
             };
           })
         );
@@ -299,6 +309,9 @@ export function useLiveMatch(
 
                           commentary:
                             event.commentary,
+
+                          commentarySource:
+                            event.commentarySource ?? null,
                         }
                       : ball
                   )
@@ -374,6 +387,9 @@ export function useLiveMatch(
 
                     commentary:
                       earlyCommentary.commentary,
+
+                    commentarySource:
+                      earlyCommentary.commentarySource ?? null,
                   }
                 : event;
 

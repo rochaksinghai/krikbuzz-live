@@ -258,6 +258,9 @@ export function mapBall(row) {
 
     commentary: row.commentary,
 
+    commentarySource:
+      row.commentary_source ?? null,
+
     scoreboard: {
       runs: row.score_runs,
 

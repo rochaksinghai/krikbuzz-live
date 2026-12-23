@@ -81,6 +81,7 @@ export async function generateCommentaryBatch(
   }));
 
   const result = await generate({
+    purpose: 'commentary',
     systemInstruction: `
       Select one grounded commentary option for each
       recorded cricket delivery.

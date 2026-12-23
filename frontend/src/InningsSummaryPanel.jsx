@@ -106,7 +106,7 @@ export default function InningsSummaryPanel({
     >
       <div className="innings-summary-heading">
         <h2 id="innings-summary-heading">
-          AI Innings Highlights
+          Innings Highlights
         </h2>
 
         <button
@@ -163,7 +163,9 @@ export default function InningsSummaryPanel({
               {summary.status === 'completed' ? (
                 <>
                   <span className="innings-summary-source">
-                    Gemini-selected highlights
+                    {summary.source === 'gemini'
+                      ? 'Gemini-selected highlights'
+                      : 'Match-data highlights'}
                   </span>
 
                   <ol className="innings-highlight-list">

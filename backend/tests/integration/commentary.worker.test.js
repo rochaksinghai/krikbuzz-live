@@ -341,6 +341,158 @@ describe('Database-backed commentary worker', () => {
     expect(generate).not.toHaveBeenCalled();
   });
 
+  async function unavailableProvider() {
+    const error = new Error(
+      'Simulated provider quota exhaustion'
+    );
+
+    error.status = 503;
+
+    throw error;
+  }
+
+  it('persists grounded single-ball fallback when Gemini is unavailable', async () => {
+    const ball = await addBall();
+
+    const result = await processNextCommentary({
+      matchId,
+
+      generate: unavailableProvider,
+    });
+
+    expect(result.status).toBe('completed');
+
+    expect(result.event.ballId).toBe(ball.id);
+
+    expect(result.event.commentarySource)
+      .toBe('match-data');
+
+    expect(result.event.commentary.length)
+      .toBeGreaterThan(0);
+
+    const job = await getJob(ball.id);
+
+    expect(job.status).toBe('completed');
+
+    const history = await getMatchBalls(
+      matchId,
+      0
+    );
+
+    expect(history[0].commentarySource)
+      .toBe('match-data');
+
+    expect(history[0].commentary)
+      .toBe(result.event.commentary);
+  });
+
+  it('atomically stores source-labelled fallback commentary batches', async () => {
+    const balls = [];
+
+    for (let index = 0; index < 6; index++) {
+      balls.push(await addBall());
+    }
+
+    const result = await processNextCommentaryBatch({
+      matchId,
+
+      generate: unavailableProvider,
+    });
+
+    expect(result.status).toBe('completed');
+
+    expect(result.events).toHaveLength(6);
+
+    expect(
+      result.events.map((event) => event.seq)
+    ).toEqual(
+      balls.map((ball) => ball.seq)
+    );
+
+    const history = await getMatchBalls(
+      matchId,
+      0
+    );
+
+    for (const event of result.events) {
+      expect(event.commentarySource)
+        .toBe('match-data');
+
+      const persisted = history.find(
+        (ball) => ball.id === event.ballId
+      );
+
+      expect(persisted.commentarySource)
+        .toBe('match-data');
+
+      expect(persisted.commentary)
+        .toBe(event.commentary);
+
+      const job = await getJob(event.ballId);
+
+      expect(job.status).toBe('completed');
+    }
+
+    await expect(
+      processNextCommentaryBatch({
+        matchId,
+        generate: unavailableProvider,
+      })
+    ).resolves.toBeNull();
+  });
+
+  it('stores three grounded innings highlights during provider failure', async () => {
+    await finishFirstInnings();
+
+    const result = await processNextInningsSummary({
+      matchId,
+
+      generate: unavailableProvider,
+    });
+
+    expect(result.status).toBe('completed');
+
+    expect(result.summary.source)
+      .toBe('match-data');
+
+    expect(result.summary.highlights)
+      .toHaveLength(3);
+
+    expect(result.summary.highlights[0].key)
+      .toBe('score');
+
+    expect(result.summary.highlights[0].text)
+      .toContain('6/0');
+
+    expect(
+      new Set(
+        result.summary.highlights.map(
+          (highlight) => highlight.key
+        )
+      ).size
+    ).toBe(3);
+
+    const { default: request } =
+      await import('supertest');
+
+    const { default: app } =
+      await import('../../src/app.js');
+
+    const response = await request(app)
+      .get(`/api/matches/${matchId}/innings-summaries`);
+
+    expect(response.status).toBe(200);
+
+    expect(response.body.summaries[0])
+      .toMatchObject({
+        status: 'completed',
+
+        source: 'match-data',
+
+        highlights: result.summary.highlights,
+      });
+  });
+
   it('atomically processes 24 commentary jobs', async () => {
     const balls = [];
 
@@ -1079,7 +1231,9 @@ describe('Database-backed commentary worker', () => {
     expect(completed.status).toBe('completed');
   }, 15000);
 
-  it('broadcasts commentary without advancing the ball sequence', async () => {
+  it.each(['gemini', 'match-data'])(
+    'broadcasts %s commentary without advancing the ball sequence',
+    async (source) => {
     const { createServer } =
       await import('node:http');
 
@@ -1188,10 +1342,16 @@ describe('Database-backed commentary worker', () => {
       const result =
         await processNextCommentary({
           matchId,
-          generate: fixtureGenerator,
+
+          generate: source === 'gemini'
+            ? fixtureGenerator
+            : unavailableProvider,
         });
 
       expect(result.status).toBe('completed');
+
+      expect(result.event.commentarySource)
+        .toBe(source);
 
       publishCommentary(result.event);
 

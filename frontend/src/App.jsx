@@ -410,8 +410,11 @@ function LiveFeed({ balls }) {
                     {' · '}
                     Innings {ball.innings}
 
-                    {ball.commentary &&
-                      ' · AI commentary'}
+                    {ball.commentary
+                      ? ball.commentarySource === 'gemini'
+                        ? ' · AI commentary'
+                        : ' · Match-data commentary'
+                      : ' · Recorded delivery'}
                   </span>
                 </div>
 

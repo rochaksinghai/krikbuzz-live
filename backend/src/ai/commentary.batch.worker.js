@@ -1,6 +1,10 @@
 import { env } from '../config/env.js';
 
 import {
+  fallbackCommentaryBatch,
+} from './grounded.fallback.js';
+
+import {
   generateCommentaryBatch,
   MAX_COMMENTARY_BATCH_SIZE,
 } from './commentary.batch.service.js';
@@ -57,7 +61,22 @@ export async function processNextCommentaryBatch({
       );
     }
 
-    const generated = await generate(balls);
+    let generated;
+
+    let source = 'gemini';
+
+    try {
+      generated = await generate(balls);
+
+    } catch (error) {
+      if (error?.status !== 503) {
+        throw error;
+      }
+
+      source = 'match-data';
+
+      generated = fallbackCommentaryBatch(balls);
+    }
 
     if (
       !Array.isArray(generated) ||
@@ -103,6 +122,8 @@ export async function processNextCommentaryBatch({
         job: jobsByBallId.get(ball.id),
 
         commentary: entry.commentary,
+
+        source,
       };
     });
 
@@ -129,6 +150,8 @@ export async function processNextCommentaryBatch({
         commentary:
           generatedByBallId.get(ball.id)
             .commentary,
+
+        commentarySource: source,
       }))
       .sort((a, b) => a.seq - b.seq);
 

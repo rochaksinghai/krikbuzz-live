@@ -90,6 +90,7 @@ export async function generateInningsSummary(
   );
 
   const result = await generate({
+    purpose: 'summary',
     systemInstruction: `
       Select exactly three distinct highlights
       from the completed cricket innings.

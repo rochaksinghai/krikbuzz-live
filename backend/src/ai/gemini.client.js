@@ -2,6 +2,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 import { env } from '../config/env.js';
 
+import { geminiQuota } from './gemini.quota.js';
+
 import {
   HttpError,
 } from '../utils/httpError.js';
@@ -59,6 +61,12 @@ export async function generateGeminiJson({
   apiKey = env.GEMINI_API_KEY,
   model = env.GEMINI_MODEL,
   fetchImpl = globalThis.fetch,
+
+  purpose = 'qa',
+
+  quota = env.NODE_ENV === 'test'
+    ? null
+    : geminiQuota,
 }) {
   if (!apiKey) {
     throw new HttpError(
@@ -72,10 +80,41 @@ export async function generateGeminiJson({
     `/v1beta/models/${encodeURIComponent(model)}` +
     ':generateContent';
 
+  const guardedFetch = async (url, options) => {
+    if (quota) {
+      options.signal.throwIfAborted();
+
+      const reservation = await quota.reserve({
+        model,
+        purpose,
+      });
+
+      if (!reservation.allowed) {
+        throw new HttpError(
+          503,
+          'AI service temporarily unavailable'
+        );
+      }
+
+      options.signal.throwIfAborted();
+    }
+
+    const result = await fetchImpl(url, options);
+
+    if (quota && result.status === 429) {
+      await quota.record429({
+        model,
+        response: result,
+      });
+    }
+
+    return result;
+  };
+
   let response;
 
   try {
-    response = await fetchWithRetry(fetchImpl, endpoint, {
+    response = await fetchWithRetry(guardedFetch, endpoint, {
       method: 'POST',
 
       headers: {

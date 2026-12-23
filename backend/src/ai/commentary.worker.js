@@ -1,6 +1,10 @@
 import { env } from '../config/env.js';
 
 import {
+  fallbackCommentary,
+} from './grounded.fallback.js';
+
+import {
   generateBallCommentary,
 } from './commentary.service.js';
 
@@ -33,7 +37,22 @@ export async function processNextCommentary({
       throw new Error('Ball not found');
     }
 
-    const commentary = await generate(ball);
+    let commentary;
+
+    let source = 'gemini';
+
+    try {
+      commentary = await generate(ball);
+
+    } catch (error) {
+      if (error?.status !== 503) {
+        throw error;
+      }
+
+      source = 'match-data';
+
+      commentary = fallbackCommentary(ball);
+    }
 
     if (
       typeof commentary !== 'string' ||
@@ -48,7 +67,8 @@ export async function processNextCommentary({
     const completed =
       await completeCommentaryJob(
         job,
-        commentary
+        commentary,
+        source
       );
 
     if (!completed) {
@@ -70,6 +90,8 @@ export async function processNextCommentary({
         seq: ball.seq,
 
         commentary,
+
+        commentarySource: source,
       },
     };
   } catch {

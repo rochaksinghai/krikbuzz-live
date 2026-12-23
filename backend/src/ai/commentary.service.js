@@ -63,6 +63,7 @@ export async function generateBallCommentary(
   const options = buildCommentaryOptions(ball);
 
   const result = await generate({
+    purpose: 'commentary',
     systemInstruction: `
       You provide concise cricket commentary.
 

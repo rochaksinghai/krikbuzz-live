@@ -36,6 +36,7 @@ Return exactly a JSON object with a boolean allowed field.
 
 export async function moderateChat(text) {
   const result = await generateGeminiJson({
+    purpose: 'chat',
     systemInstruction,
 
     input: {
