@@ -156,3 +156,39 @@ ChatGPT assisted with:
 - No missing or duplicate sequences were observed.
 - Live simulation continued into cycle 2, innings 2.
 - All 128 regression tests passed.
+
+## Phase 5 - Real-time WebSocket Hub
+
+### AI assistance
+
+- Native WebSocket hub architecture and implementation.
+- Match-specific subscriptions and ordered delivery replay.
+- Database-backed bounded batch retrieval.
+- Replay and live-event synchronization.
+- Duplicate suppression and missed-notification recovery.
+- Heartbeat and slow-client cleanup.
+- HTTP server lifecycle integration.
+- WebSocket integration and live load-testing scripts.
+
+### Local verification
+
+- 140 automated tests passed across 11 test suites.
+- 12 WebSocket integration tests passed.
+- 50 concurrent WebSocket clients connected.
+- 10 consecutive live balls measured.
+- All 500 expected deliveries received.
+- Zero missing and duplicate deliveries.
+- Average live latency: 17.04 ms.
+- P95 live latency: 26 ms.
+- Maximum live latency: 28 ms.
+- Reconnect recovered all 3 missed deliveries in order.
+- Subsequent live delivery successfully received.
+- 300-ball batched historical replay passed.
+- npm audit reported zero known vulnerabilities.
+
+### Known limitations
+
+- Performance was measured locally, not on public hosting.
+- Redis Pub/Sub scaling is not implemented.
+- Extended-duration and production load tests are pending.
+- The public REST history endpoint remains unbounded.

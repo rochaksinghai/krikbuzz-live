@@ -289,8 +289,20 @@ export function mapBall(row) {
 
 export async function getMatchBalls(
   matchId,
-  since = 0
+  since = 0,
+  limit = null
 ) {
+  if (
+    limit !== null &&
+    (
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > 1000
+    )
+  ) {
+    throw new RangeError('Invalid ball batch limit');
+  }
+
   const match = await query(
     `
       SELECT id
@@ -336,8 +348,10 @@ export async function getMatchBalls(
         AND b.seq > $2
 
       ORDER BY b.seq ASC
+
+      LIMIT $3::integer
     `,
-    [matchId, since]
+    [matchId, since, limit]
   );
 
   return result.rows.map(mapBall);

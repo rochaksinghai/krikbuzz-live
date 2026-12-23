@@ -9,7 +9,8 @@
     "test:watch": "vitest",
     "db:check": "node src/db/check.js",
     "db:migrate": "node src/db/migrate.js",
-    "admin:create": "node scripts/create-admin.js"
+    "admin:create": "node scripts/create-admin.js",
+    "test:ws:live": "node scripts/ws-live-check.js"
   },
   "keywords": [],
   "author": "",

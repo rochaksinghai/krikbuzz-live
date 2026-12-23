@@ -21,7 +21,14 @@ import {
   publishBall,
 } from './simulator/simulator.events.js';
 
+import {
+  attachWebSocketHub,
+} from './websocket/websocket.hub.js';
+
 const server = createServer(app);
+
+const websocketHub =
+  attachWebSocketHub(server);
 
 let shuttingDown = false;
 
@@ -59,32 +66,37 @@ const scheduler = createSimulatorScheduler({
 });
 
 async function startServer() {
-  // Verify database availability.
   await query('SELECT 1');
 
-  // Verify that simulator migrations exist.
   await query(`
     SELECT
       m.next_ball_at,
       s.free_hit
     FROM matches m
+
     JOIN innings i
       ON i.match_id = m.id
       AND i.status = 'active'
+
     JOIN innings_simulation_state s
       ON s.innings_id = i.id
+
     LIMIT 1
   `);
 
   const demo = await query(
     `
       SELECT m.id
+
       FROM matches m
+
       JOIN innings i
         ON i.match_id = m.id
         AND i.status = 'active'
+
       JOIN innings_simulation_state s
         ON s.innings_id = i.id
+
       WHERE m.id = $1
         AND m.status = 'live'
     `,
@@ -113,6 +125,10 @@ async function startServer() {
         `Health: http://localhost:${env.PORT}/api/health`
       );
 
+      console.log(
+        `WebSocket: ws://localhost:${env.PORT}/ws?matchId=demo&since=0`
+      );
+
       if (env.NODE_ENV !== 'test') {
         scheduler.start();
 
@@ -128,7 +144,10 @@ async function startServer() {
   );
 }
 
-async function shutdown(signal) {
+async function shutdown(
+  signal,
+  exitCode = 0
+) {
   if (shuttingDown) {
     return;
   }
@@ -136,7 +155,7 @@ async function shutdown(signal) {
   shuttingDown = true;
 
   console.log(
-    `\nReceived ${signal}. Shutting down...`
+    `Received ${signal}. Shutting down...`
   );
 
   const timeout = setTimeout(() => {
@@ -152,16 +171,20 @@ async function shutdown(signal) {
   try {
     await scheduler.stop();
 
+    await websocketHub.close();
+
     if (server.listening) {
-      await new Promise((resolve, reject) => {
-        server.close((error) => {
-          if (error) {
-            reject(error);
-          } else {
-            resolve();
-          }
-        });
-      });
+      await new Promise(
+        (resolve, reject) => {
+          server.close((error) => {
+            if (error) {
+              reject(error);
+            } else {
+              resolve();
+            }
+          });
+        }
+      );
     }
 
     await closePool();
@@ -172,7 +195,7 @@ async function shutdown(signal) {
       'Server shutdown completed'
     );
 
-    process.exit(0);
+    process.exit(exitCode);
   } catch (error) {
     console.error(
       'Shutdown failed:',
@@ -183,17 +206,16 @@ async function shutdown(signal) {
   }
 }
 
-server.on('error', async (error) => {
+server.on('error', (error) => {
   console.error(
     'HTTP server error:',
     error.code || error.message
   );
 
-  await scheduler.stop();
-
-  await closePool();
-
-  process.exit(1);
+  void shutdown(
+    'HTTP_SERVER_ERROR',
+    1
+  );
 });
 
 process.on('SIGINT', () => {
@@ -204,13 +226,14 @@ process.on('SIGTERM', () => {
   void shutdown('SIGTERM');
 });
 
-startServer().catch(async (error) => {
+startServer().catch((error) => {
   console.error(
     'Server startup failed:',
     error.code || error.message
   );
 
-  await closePool();
-
-  process.exit(1);
+  void shutdown(
+    'STARTUP_FAILURE',
+    1
+  );
 });
