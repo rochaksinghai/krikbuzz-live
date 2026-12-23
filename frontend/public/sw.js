@@ -1,5 +1,5 @@
 const CACHE_NAME =
-  'krikbuzz-offline-shell-v1';
+  'krikbuzz-offline-shell-v2';
 
 const OFFLINE_ASSETS = [
   '/offline.html',
@@ -111,4 +111,81 @@ self.addEventListener('fetch', (event) => {
       })()
     );
   }
+});
+
+
+self.addEventListener('push', (event) => {
+  event.waitUntil(
+    (async () => {
+      let payload;
+
+      try {
+        payload = event.data?.json();
+      } catch {
+        return;
+      }
+
+      if (
+        payload?.type !== 'wicket' ||
+        typeof payload.matchId !== 'string' ||
+        !/^[A-Za-z0-9_-]{1,50}$/.test(payload.matchId) ||
+        !Number.isSafeInteger(payload.seq) ||
+        payload.seq < 1 ||
+        typeof payload.body !== 'string' ||
+        payload.body.length > 300
+      ) {
+        return;
+      }
+
+      await self.registration.showNotification(
+        'WICKET! - Krikbuzz Live',
+
+        {
+          body: payload.body,
+
+          icon: '/icons/icon-192.png',
+
+          badge: '/icons/icon-192.png',
+
+          tag:
+            `wicket-${payload.matchId}-${payload.seq}`,
+
+          data: {
+            url: '/',
+          },
+        }
+      );
+    })()
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+
+  event.waitUntil(
+    (async () => {
+      const clients = await self.clients.matchAll({
+        type: 'window',
+
+        includeUncontrolled: true,
+      });
+
+      const existing = clients.find((client) => {
+        const url = new URL(client.url);
+
+        return (
+          url.origin === self.location.origin &&
+          url.pathname === '/'
+        );
+      });
+
+      if (existing) {
+        await existing.focus();
+
+        return;
+      }
+
+      await self.clients.openWindow('/');
+    })()
+  );
 });

@@ -45,6 +45,21 @@ import {
   processNextInningsSummary,
 } from './ai/innings.summary.worker.js';
 
+import {
+  getPushConfig,
+} from './push/push.config.js';
+
+import {
+  createWicketPushWorker,
+} from './push/push.worker.js';
+
+const pushConfig = getPushConfig();
+
+const pushWorker = createWicketPushWorker({
+  matchId: env.DEMO_MATCH_ID,
+  config: pushConfig,
+});
+
 const server = createServer(app);
 
 const redisBridge = env.REDIS_URL
@@ -191,6 +206,13 @@ async function startServer() {
       );
 
       if (env.NODE_ENV !== 'test') {
+        if (pushConfig) {
+          pushWorker.start();
+
+          console.log(
+            '[Push] Wicket notification worker started'
+          );
+        }
         if (env.SIMULATOR_ENABLED) {
           scheduler.start();
 
@@ -265,6 +287,8 @@ async function shutdown(
       commentaryWorker.stop(),
 
       inningsSummaryWorker.stop(),
+
+      pushWorker.stop(),
     ]);
 
     await websocketHub.close();

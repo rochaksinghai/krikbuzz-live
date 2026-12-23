@@ -6,6 +6,9 @@ import { join } from 'node:path';
 import qaRoutes
   from './routes/qa.routes.js';
 
+import pushRoutes
+  from './routes/push.routes.js';
+
 import chatRoutes
   from './routes/chat.routes.js';
 
@@ -121,6 +124,11 @@ app.use(
 app.use(
   '/api/matches',
   qaRoutes
+);
+
+app.use(
+  '/api/matches',
+  pushRoutes
 );
 
 if (env.NODE_ENV === 'production') {

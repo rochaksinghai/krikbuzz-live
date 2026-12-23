@@ -608,3 +608,32 @@ Limitations: Requires an initial connected visit. Public HTTPS verification and 
 - Passed the production frontend build.
 
 Limitations: Browser speech support and recognition services vary. Audio playback and public HTTPS behavior require additional verification.
+
+## Phase 19 - Background Wicket Push Notifications
+
+### Implementation
+
+- Added authenticated Web Push subscriptions.
+- Added VAPID configuration and key pair verification.
+- Restricted supported notification provider endpoints.
+- Implemented persistent per-subscription sequence cursors.
+- Used PostgreSQL row locks for concurrent worker safety.
+- Added expired subscription cleanup.
+- Integrated opt-in React notification controls.
+- Added service worker push and notification click handlers.
+
+### Verification
+
+- 361 backend automated tests passed across 25 suites.
+- 22 frontend automated tests passed.
+- 383 total automated tests passed.
+- Local 50-client WebSocket maximum latency was 44 ms.
+- Production frontend build passed.
+- Real Web Push provider accepted two notification requests.
+
+### Limitations
+
+- Notification delivery is best-effort.
+- Provider acceptance is not proof of device display.
+- Browser and operating system notification policies apply.
+- Public HTTPS delivery remains pending verification.

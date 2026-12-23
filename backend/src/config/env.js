@@ -18,6 +18,23 @@ dotenv.config({
 });
 
 const envSchema = z.object({
+  PUSH_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+
+  VAPID_SUBJECT: z
+    .string()
+    .default(''),
+
+  VAPID_PUBLIC_KEY: z
+    .string()
+    .default(''),
+
+  VAPID_PRIVATE_KEY: z
+    .string()
+    .default(''),
+
   REDIS_URL: z
     .string()
     .trim()

@@ -5,6 +5,7 @@ import React, {
 
 import { apiRequest } from './api.js';
 import ChatPanel from './ChatPanel.jsx';
+import PushPanel from './PushPanel.jsx';
 
 const REFRESH_INTERVAL_MS = 2500;
 
@@ -663,6 +664,14 @@ export default function FanPanel({
             Logout
           </button>
         </div>
+      )}
+
+      {isFan && (
+        <PushPanel
+          key={`${matchId}:${session.user.id}`}
+          matchId={matchId}
+          token={token}
+        />
       )}
 
       <div className="fan-section">

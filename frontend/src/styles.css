@@ -1268,3 +1268,52 @@ a:focus-visible {
     flex: 1 1 100%;
   }
 }
+
+
+/* Wicket push notifications */
+
+.push-panel {
+  border: 1px solid #315a5b;
+  background: #182f39;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.push-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.push-heading h3 {
+  margin: 0;
+}
+
+.push-indicator {
+  color: #a9bacb;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.push-indicator.enabled {
+  color: #64e0c4;
+}
+
+.push-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.push-actions button {
+  min-height: 44px;
+}
+
+@media (max-width: 520px) {
+  .push-actions button {
+    width: 100%;
+  }
+}
