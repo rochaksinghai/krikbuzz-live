@@ -8,6 +8,7 @@ import { apiRequest } from './api.js';
 
 const QUICK_QUESTIONS = [
   'What is the current score?',
+  'Who is the top scorer?',
   'What is the run rate?',
   'Who is on strike?',
   'Who is bowling?',
@@ -72,7 +73,7 @@ export default function MatchQAPanel({
 
     try {
       const result = await apiRequest(
-        `/api/matches/${encodeURIComponent(matchId)}/qa`,
+        `/api/matches/${encodeURIComponent(matchId)}/ask`,
 
         {
           method: 'POST',

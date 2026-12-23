@@ -42,7 +42,7 @@ const qaRateLimiter = rateLimit({
 });
 
 router.post(
-  '/:id/qa',
+  ['/:id/ask', '/:id/qa'],
 
   qaRateLimiter,
 

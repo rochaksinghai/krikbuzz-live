@@ -63,6 +63,51 @@ function fixture() {
 }
 
 describe('Grounded match Q&A', () => {
+  it('builds a grounded top scorer fact', () => {
+    const facts = buildAnswerFacts(
+      fixture(),
+      null,
+      null,
+      [{ name: 'Aarav Sharma', runs: 48 }]
+    );
+
+    expect(facts.top_scorer)
+      .toBe(
+        'Aarav Sharma is the top scorer with 48 runs in the current match cycle.'
+      );
+  });
+
+  it('reports tied top scorers accurately', () => {
+    const facts = buildAnswerFacts(
+      fixture(),
+      null,
+      null,
+      [
+        { name: 'Aarav Sharma', runs: 48 },
+        { name: 'Vihaan Patel', runs: 48 },
+      ]
+    );
+
+    expect(facts.top_scorer)
+      .toBe(
+        'Aarav Sharma and Vihaan Patel are tied as top scorers with 48 runs each in the current match cycle.'
+      );
+  });
+
+  it('does not invent a scorer without data', () => {
+    expect(buildAnswerFacts(fixture()).top_scorer)
+      .toBeUndefined();
+  });
+
+  it.each([
+    'Who is the top scorer?',
+    'Who has scored the most runs?',
+    'Highest run scorer?',
+  ])('recognizes top scorer question: %s', (question) => {
+    expect(inferQuestionKey(question))
+      .toBe('top_scorer');
+  });
+
   it('builds exact scoreboard facts', () => {
     const facts = buildAnswerFacts(
       fixture()

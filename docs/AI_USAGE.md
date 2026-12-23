@@ -489,3 +489,30 @@ ChatGPT assisted with:
 - Commentary may lag behind individual deliveries under constrained quotas.
 - Live verification used a limited set of representative questions and messages.
 - Production provider availability and rate limits remain external dependencies.
+
+## Phase 14 - Required API Contract and Grounded Player Statistics
+
+### Implementation
+
+- Implemented the required POST /api/matches/:id/ask endpoint.
+- Preserved backward compatibility with the existing /qa endpoint.
+- Added PostgreSQL-based top scorer calculations.
+- Excluded extras and previous match cycles from batter totals.
+- Supported tied top scorers across both innings.
+- Added frontend top scorer quick question.
+- Added unit, contract and database integration tests.
+
+### Verification
+
+- All 319 automated tests passed across 22 test suites.
+- Real database tests verified ties, extras, innings transitions and cycle resets.
+- Live Gemini correctly interpreted a Hinglish top scorer question.
+- Gemini answer matched independently queried PostgreSQL player statistics.
+- Existing 50-client WebSocket test passed with maximum latency of 37 ms.
+- Frontend production build passed.
+
+### Limitations
+
+- Player statistics are scoped to the current simulated match cycle.
+- Unsupported questions are refused.
+- Public cloud verification remains pending.

@@ -23,7 +23,8 @@ const answerSchema = z.object({
 export function buildAnswerFacts(
   match,
   lastBall = null,
-  lastWicket = null
+  lastWicket = null,
+  topScorers = []
 ) {
   const facts = {
     match_status:
@@ -37,6 +38,19 @@ export function buildAnswerFacts(
     overs_limit:
       `Each innings has a maximum of ${match.oversLimit} overs.`,
   };
+
+  if (topScorers.length > 0) {
+    const names = topScorers
+      .map((player) => player.name)
+      .join(' and ');
+
+    const runs = topScorers[0].runs;
+
+    facts.top_scorer =
+      topScorers.length === 1
+        ? `${names} is the top scorer with ${runs} runs in the current match cycle.`
+        : `${names} are tied as top scorers with ${runs} runs each in the current match cycle.`;
+  }
 
   const innings = match.activeInnings;
 
@@ -180,6 +194,10 @@ export function inferQuestionKey(question) {
     .trim();
 
   const rules = [
+    [
+      'top_scorer',
+      /^(?:top scorer(?:s)?|who is (?:the )?top scorer|who has scored the most runs|highest run scorer|who has the most runs)$/
+    ],
     ['score', /^(?:(?:what is|tell me|show me) (?:the )?)?(?:current |live )?score(?: now)?$/],
 
     ['runs', /^(?:(?:what is|tell me) (?:the )?)?(?:total )?runs scored$|^how many runs have been scored$/],
@@ -420,13 +438,59 @@ async function getLastWicket(match) {
   return result.rows[0] || null;
 }
 
+async function getTopScorers(match) {
+  const result = await query(
+    `
+      WITH batting_totals AS (
+        SELECT
+          p.id,
+          p.name,
+          SUM(b.batter_runs)::integer AS runs
+
+        FROM balls b
+
+        JOIN innings i
+          ON i.id = b.innings_id
+          AND i.match_id = b.match_id
+
+        JOIN players p
+          ON p.id = b.batter_id
+
+        WHERE b.match_id = $1
+          AND i.cycle = $2
+          AND b.seq <= $3
+
+        GROUP BY p.id, p.name
+      )
+
+      SELECT name, runs
+
+      FROM batting_totals
+
+      WHERE runs = (
+        SELECT MAX(runs)
+        FROM batting_totals
+      )
+
+      ORDER BY name, id
+    `,
+    [
+      match.id,
+      match.currentCycle,
+      match.lastSeq,
+    ]
+  );
+
+  return result.rows;
+}
+
 export async function answerMatchQuestion({
   matchId,
   question,
 }) {
   const match = await getMatch(matchId);
 
-  const [balls, lastWicket] =
+  const [balls, lastWicket, topScorers] =
     await Promise.all([
       match.lastSeq > 0
         ? getMatchBalls(
@@ -437,12 +501,14 @@ export async function answerMatchQuestion({
         : Promise.resolve([]),
 
       getLastWicket(match),
+      getTopScorers(match),
     ]);
 
   const facts = buildAnswerFacts(
     match,
     balls[0] || null,
-    lastWicket
+    lastWicket,
+    topScorers
   );
 
   const generate =

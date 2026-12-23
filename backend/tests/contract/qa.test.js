@@ -18,6 +18,18 @@ describe('Match Q&A API', () => {
     await closePool();
   });
 
+  it('implements the required /ask endpoint', async () => {
+    const response = await request(app)
+      .post('/api/matches/demo/ask')
+      .send({
+        question: 'Which teams are playing?',
+      });
+
+    expect(response.status).toBe(200);
+    expect(response.body.answer)
+      .toContain('India and Australia');
+  });
+
   it('returns a verified public match answer', async () => {
     const response = await request(app)
       .post('/api/matches/demo/qa')
