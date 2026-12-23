@@ -23,6 +23,10 @@ import {
   applyBall,
 } from './cricket.rules.js';
 
+import {
+  settleBallPredictions,
+} from '../services/prediction.service.js';
+
 import * as repository
   from './simulator.repository.js';
 
@@ -330,6 +334,12 @@ export async function simulateNextBall(
             ball: result.ball,
           }
         );
+
+      await settleBallPredictions(
+        client,
+        currentInnings.id,
+        result
+      );
 
       await repository.updateInningsScore(
         client,

@@ -219,3 +219,41 @@ ChatGPT assisted with:
 - Fan authentication interface is pending.
 - Predictions, leaderboard, chat and AI interfaces are pending.
 - Automated frontend and accessibility testing are pending.
+
+## Phase 7 - Prediction and Leaderboard Backend
+
+### AI assistance
+
+- Prediction window calculation.
+- Transactional prediction submissions.
+- Concurrent duplicate prevention.
+- First-delivery prediction locking.
+- Over settlement and points calculation.
+- Incomplete-over cancellation.
+- Leaderboard aggregation.
+- Prediction REST API implementation.
+- Automated prediction contract tests.
+- Missing route registration troubleshooting.
+
+### Local verification
+
+- All 170 automated tests passed.
+- All 30 prediction tests passed.
+- Existing 140 backend tests remained passing.
+- Concurrent duplicate prevention verified.
+- First-wide prediction locking verified.
+- Prediction and delivery race-condition handling verified.
+- Extra runs included in settlement.
+- Correct, adjacent and incorrect bucket scoring verified.
+- Leaderboard ordering verified.
+- Incomplete and unplayed over cancellation verified.
+- npm audit reported zero known vulnerabilities.
+
+### Implementation decisions and limitations
+
+- API over numbers are zero-based.
+- Displayed over numbers are one-based.
+- Incomplete overs are void.
+- Leaderboard scores accumulate across simulation cycles.
+- Live leaderboard frontend integration is pending.
+- Public leaderboard is limited to 100 entries.
