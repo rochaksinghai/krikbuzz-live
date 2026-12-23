@@ -424,6 +424,7 @@ export default function App() {
   const {
     match,
     balls,
+    chatMessages,
     status,
     error,
     reload,
@@ -492,6 +493,7 @@ export default function App() {
               <FanPanel
                 matchId={match.id}
                 connectionStatus={status}
+                chatMessages={chatMessages}
               />
             </div>
 

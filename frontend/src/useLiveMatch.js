@@ -24,6 +24,9 @@ export function useLiveMatch(
   const [balls, setBalls] =
     useState([]);
 
+  const [chatMessages, setChatMessages] =
+    useState([]);
+
   const [status, setStatus] =
     useState('loading');
 
@@ -53,6 +56,7 @@ export function useLiveMatch(
 
     setMatch(null);
     setBalls([]);
+    setChatMessages([]);
     setError(null);
     setStatus('loading');
 
@@ -182,6 +186,34 @@ export function useLiveMatch(
           try {
             const event =
               JSON.parse(message.data);
+
+            if (event.type === 'chat') {
+              const chat = event.message;
+
+              if (
+                event.matchId !== matchId ||
+                chat?.matchId !== matchId ||
+                chat.id == null ||
+                typeof chat.text !== 'string' ||
+                typeof chat.name !== 'string' ||
+                !Number.isFinite(
+                  Date.parse(chat.createdAt)
+                )
+              ) {
+                return;
+              }
+
+              setChatMessages((previous) => [
+                ...previous.filter(
+                  (message) =>
+                    String(message.id) !==
+                    String(chat.id)
+                ),
+                chat,
+              ].slice(-50));
+
+              return;
+            }
 
             if (event.type !== 'ball') {
               return;
@@ -345,6 +377,8 @@ export function useLiveMatch(
     match,
 
     balls,
+
+    chatMessages,
 
     status,
 

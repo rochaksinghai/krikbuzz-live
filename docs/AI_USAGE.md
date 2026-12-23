@@ -283,3 +283,42 @@ ChatGPT assisted with:
 - JWT is retained in memory and cleared on page reload.
 - Leaderboard refreshes through REST every 2500 milliseconds.
 - Full automated frontend and accessibility testing is pending.
+
+## Phase 8 - Real-time Fan Chat and AI Moderation
+
+### AI assistance
+
+- Gemini structured JSON client implementation.
+- AI-powered chat moderation service.
+- Transactional sliding-window rate limiting.
+- Authenticated chat submission and public history APIs.
+- Match-specific WebSocket chat broadcasting.
+- React chat interface and session integration.
+- Reconnect history recovery and duplicate suppression.
+- Unit, contract and WebSocket integration tests.
+
+### Local verification
+
+- 219 automated tests passed across 16 test suites.
+- 49 new chat and AI-related automated tests passed.
+- Five chat attempts per ten-second window enforced.
+- Concurrent rate limiting verified.
+- Rejected messages were not persisted or broadcast.
+- Moderation provider failures were handled using fail-closed behavior.
+- Chat delivered to 50 concurrent WebSocket subscribers.
+- No duplicate chat deliveries observed.
+- Match-specific chat isolation verified.
+- Missed chat recovery through REST history verified.
+- Frontend production build passed.
+- Existing 50-client ball delivery test passed with maximum latency of 41 ms.
+- Backend and frontend npm audits reported zero known vulnerabilities.
+
+### Known limitations
+
+- Gemini API authentication currently returns HTTP 401 with ACCESS_TOKEN_TYPE_UNSUPPORTED.
+- Fresh API keys generated in separate projects reproduced the authentication failure.
+- External AI behavior was mocked during automated tests.
+- Real provider moderation accuracy has not yet been verified.
+- Chat history is limited to the latest 50 messages.
+- Redis cross-instance chat broadcasting is pending.
+- Automated browser-level chat testing is pending.

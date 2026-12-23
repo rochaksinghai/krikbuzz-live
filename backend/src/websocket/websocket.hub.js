@@ -12,6 +12,10 @@ import {
   simulatorEvents,
 } from '../simulator/simulator.events.js';
 
+import {
+  chatEvents,
+} from '../chat/chat.events.js';
+
 const REPLAY_BATCH_SIZE = 256;
 
 const POLL_INTERVAL_MS = 200;
@@ -424,6 +428,42 @@ export function attachWebSocketHub(
     }
   }
 
+  function onCommittedChat(event) {
+    if (event?.type !== 'chat') return;
+
+    const room = rooms.get(event.matchId);
+
+    if (!room || closing) return;
+
+    const serialized = JSON.stringify(event);
+
+    for (const state of room.clients) {
+      if (!isClientActive(state)) continue;
+
+      if (
+        state.socket.bufferedAmount +
+          Buffer.byteLength(serialized) >
+        MAX_BUFFERED_BYTES
+      ) {
+        state.socket.terminate();
+        continue;
+      }
+
+      try {
+        state.socket.send(
+          serialized,
+          (error) => {
+            if (error) {
+              state.socket.terminate();
+            }
+          }
+        );
+      } catch {
+        state.socket.terminate();
+      }
+    }
+  }
+
   function registerClient(
     socket,
     subscription,
@@ -555,6 +595,8 @@ export function attachWebSocketHub(
     onCommittedBall
   );
 
+  chatEvents.on('chat', onCommittedChat);
+
   wss.on('error', onError);
 
   // Polling is a recovery path for missed notifications.
@@ -616,6 +658,8 @@ export function attachWebSocketHub(
     clearInterval(pollingTimer);
 
     clearInterval(heartbeatTimer);
+
+    chatEvents.off('chat', onCommittedChat);
 
     events.off(
       'ball',

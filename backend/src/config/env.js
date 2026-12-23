@@ -18,6 +18,20 @@ dotenv.config({
 });
 
 const envSchema = z.object({
+  AI_PROVIDER: z
+    .literal('gemini')
+    .default('gemini'),
+
+  GEMINI_API_KEY: z
+    .string()
+    .trim()
+    .default(''),
+
+  GEMINI_MODEL: z
+    .string()
+    .regex(/^[a-zA-Z0-9._-]+$/)
+    .default('gemini-3.8-flash'),
+
   NODE_ENV: z
     .enum(['development', 'test', 'production'])
     .default('development'),

@@ -4,6 +4,7 @@ import React, {
 } from 'react';
 
 import { apiRequest } from './api.js';
+import ChatPanel from './ChatPanel.jsx';
 
 const REFRESH_INTERVAL_MS = 2500;
 
@@ -347,6 +348,7 @@ function PredictionHistory({
 export default function FanPanel({
   matchId,
   connectionStatus,
+  chatMessages = [],
 }) {
   // JWT is kept in memory and is not persisted
   // in browser storage.
@@ -779,6 +781,21 @@ export default function FanPanel({
       <Leaderboard
         entries={data?.leaderboard || []}
         loaded={Boolean(data)}
+      />
+
+      <ChatPanel
+        key={`${matchId}:${session?.user?.id || 'guest'}`}
+        matchId={matchId}
+        session={session}
+        connectionStatus={connectionStatus}
+        liveMessages={chatMessages}
+        onSessionExpired={() => {
+          setSession(null);
+
+          setError(
+            'Session expired. Please login again.'
+          );
+        }}
       />
     </section>
   );

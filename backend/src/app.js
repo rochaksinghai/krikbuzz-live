@@ -1,5 +1,8 @@
 import express from 'express';
 
+import chatRoutes
+  from './routes/chat.routes.js';
+
 import cors from 'cors';
 
 import helmet from 'helmet';
@@ -72,6 +75,11 @@ app.use(
 app.use(
   '/api/matches',
   simulatorRoutes
+);
+
+app.use(
+  '/api/matches',
+  chatRoutes
 );
 
 app.use(notFoundHandler);
