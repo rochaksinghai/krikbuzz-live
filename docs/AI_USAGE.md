@@ -192,3 +192,30 @@ ChatGPT assisted with:
 - Redis Pub/Sub scaling is not implemented.
 - Extended-duration and production load tests are pending.
 - The public REST history endpoint remains unbounded.
+
+## Phase 6 - React Live Scoreboard
+
+### AI assistance
+
+- React and Vite frontend foundation.
+- Responsive dark-themed scoreboard interface.
+- REST API integration.
+- Native WebSocket client integration.
+- Sequence tracking and reconnect implementation.
+- Recent deliveries and ball-by-ball feed.
+- Loading, connection and error states.
+
+### Local verification
+
+- React frontend production build completed.
+- npm audit reported zero known vulnerabilities.
+- Live scoreboard displayed simulated match data.
+- Responsive layout inspected at a 453-pixel viewport.
+- Successful API requests observed after network restoration.
+
+### Known limitations
+
+- Browser-level replay completeness requires further verification.
+- Fan authentication interface is pending.
+- Predictions, leaderboard, chat and AI interfaces are pending.
+- Automated frontend and accessibility testing are pending.
