@@ -4,6 +4,19 @@ import request from 'supertest';
 import app from '../../src/app.js';
 
 describe('Health API contract', () => {
+  it('provides an uncached database clock', async () => {
+    const response = await request(app)
+      .get('/api/health/clock');
+
+    expect(response.status).toBe(200);
+
+    expect(
+      Number.isSafeInteger(response.body.databaseTimeMs)
+    ).toBe(true);
+
+    expect(response.headers['cache-control'])
+      .toBe('no-store');
+  });
   it('returns HTTP 200 and the exact health contract', async () => {
     const response = await request(app)
       .get('/api/health');

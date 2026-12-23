@@ -4,6 +4,13 @@ import {
 
 import assert from 'node:assert/strict';
 
+import {
+  calibrateClock,
+  combineClockBounds,
+  monotonicEpochMs,
+  upperLatencyMs,
+} from './clock-calibration.js';
+
 const BASE_URL =
   process.env.LIVE_API_URL ||
   'http://localhost:5000';
@@ -161,7 +168,7 @@ function connectClient(
           'Invalid ball timestamp'
         );
 
-        const receivedAt = Date.now();
+        const receivedAt = monotonicEpochMs();
 
         client.messages.push({
           seq: event.seq,
@@ -232,6 +239,9 @@ function percentile(
 
 async function runLiveLoadTest() {
   const initialMatch = await getMatch();
+
+  const beforeCalibration =
+    await calibrateClock(BASE_URL);
 
   const startSeq =
     initialMatch.lastSeq;
@@ -326,14 +336,37 @@ async function runLiveLoadTest() {
     CLIENT_COUNT * BALL_COUNT
   );
 
+  const afterCalibration =
+    await calibrateClock(BASE_URL);
+
+  const clockBounds = combineClockBounds(
+    beforeCalibration,
+    afterCalibration
+  );
+
+  const upperLatencies = latencies.map(
+    (value) => upperLatencyMs(value, clockBounds)
+  );
+
   const average =
-    latencies.reduce(
+    upperLatencies.reduce(
       (sum, value) => sum + value,
       0
-    ) / latencies.length;
+    ) / upperLatencies.length;
 
   const maximum =
-    Math.max(...latencies);
+    Math.max(...upperLatencies);
+
+  console.table({
+    clockOffsetLowerMs:
+      Math.floor(clockBounds.lower),
+
+    clockOffsetUpperMs:
+      Math.ceil(clockBounds.upper),
+
+    clockUncertaintyMs:
+      Math.ceil(clockBounds.upper - clockBounds.lower),
+  });
 
   console.table({
     connectedClients:
@@ -352,13 +385,13 @@ async function runLiveLoadTest() {
 
     duplicateDeliveries: 0,
 
-    averageLatencyMs:
+    averageLatencyUpperBoundMs:
       Number(average.toFixed(2)),
 
-    p95LatencyMs:
-      percentile(latencies, 0.95),
+    p95LatencyUpperBoundMs:
+      percentile(upperLatencies, 0.95),
 
-    maximumLatencyMs:
+    maximumLatencyUpperBoundMs:
       maximum,
 
     withinOneSecond:
