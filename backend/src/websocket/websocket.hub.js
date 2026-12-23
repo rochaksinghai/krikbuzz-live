@@ -16,6 +16,10 @@ import {
   chatEvents,
 } from '../chat/chat.events.js';
 
+import {
+  commentaryEvents,
+} from '../ai/commentary.events.js';
+
 const REPLAY_BATCH_SIZE = 256;
 
 const POLL_INTERVAL_MS = 200;
@@ -429,7 +433,12 @@ export function attachWebSocketHub(
   }
 
   function onCommittedChat(event) {
-    if (event?.type !== 'chat') return;
+    if (
+      event?.type !== 'chat' &&
+      event?.type !== 'commentary'
+    ) {
+      return;
+    }
 
     const room = rooms.get(event.matchId);
 
@@ -597,6 +606,11 @@ export function attachWebSocketHub(
 
   chatEvents.on('chat', onCommittedChat);
 
+  commentaryEvents.on(
+    'commentary',
+    onCommittedChat
+  );
+
   wss.on('error', onError);
 
   // Polling is a recovery path for missed notifications.
@@ -660,6 +674,11 @@ export function attachWebSocketHub(
     clearInterval(heartbeatTimer);
 
     chatEvents.off('chat', onCommittedChat);
+
+    commentaryEvents.off(
+      'commentary',
+      onCommittedChat
+    );
 
     events.off(
       'ball',

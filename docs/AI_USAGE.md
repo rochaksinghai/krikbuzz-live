@@ -322,3 +322,46 @@ ChatGPT assisted with:
 - Chat history is limited to the latest 50 messages.
 - Redis cross-instance chat broadcasting is pending.
 - Automated browser-level chat testing is pending.
+
+## Phase 9 - Asynchronous Grounded AI Commentary
+
+### AI assistance
+
+- Database-backed asynchronous commentary worker.
+- Fact-grounded commentary option generation.
+- Structured Gemini response validation.
+- Concurrent job claiming using PostgreSQL row locking.
+- Retry scheduling and stale job recovery.
+- Protection against stale worker overwrites.
+- Match-specific WebSocket commentary broadcasting.
+- Bounded ball history API.
+- Frontend commentary reconciliation and reconnect recovery.
+- Graceful worker startup and shutdown.
+- Unit and integration testing.
+
+### Local verification
+
+- All 262 automated tests passed across 19 test suites.
+- All 43 commentary-related tests passed.
+- Concurrent duplicate job claiming prevented.
+- Maximum three processing attempts enforced.
+- Stale processing jobs recovered successfully.
+- Simulation continued while commentary generation was pending.
+- Commentary persisted successfully.
+- Commentary broadcasting did not advance ball sequence numbers.
+- Match-specific commentary isolation verified.
+- Bounded history API and backward compatibility verified.
+- Existing 50-client ball delivery passed with maximum latency of 56 ms.
+- Frontend production build passed.
+- Backend and frontend npm audits reported zero known vulnerabilities.
+
+### Implementation decisions and limitations
+
+- AI selects from factual commentary options derived from persisted ball data.
+- Arbitrary generated commentary is rejected.
+- External AI requests were mocked during automated testing.
+- Gemini authentication remains unresolved.
+- AI commentary worker is disabled by default.
+- Real provider commentary generation remains unverified.
+- Automated browser-level commentary testing is pending.
+- Distributed commentary broadcasting is pending.

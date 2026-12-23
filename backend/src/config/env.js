@@ -18,6 +18,11 @@ dotenv.config({
 });
 
 const envSchema = z.object({
+  AI_COMMENTARY_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+
   AI_PROVIDER: z
     .literal('gemini')
     .default('gemini'),

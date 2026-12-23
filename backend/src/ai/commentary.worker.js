@@ -1,0 +1,190 @@
+import { env } from '../config/env.js';
+
+import {
+  generateBallCommentary,
+} from './commentary.service.js';
+
+import {
+  claimCommentaryJob,
+  getBallFacts,
+  completeCommentaryJob,
+  failCommentaryJob,
+} from './commentary.repository.js';
+
+export async function processNextCommentary({
+  matchId = env.DEMO_MATCH_ID,
+
+  generate = generateBallCommentary,
+} = {}) {
+  const job = await claimCommentaryJob(
+    matchId
+  );
+
+  if (!job) {
+    return null;
+  }
+
+  try {
+    const ball = await getBallFacts(
+      job.ball_id
+    );
+
+    if (!ball) {
+      throw new Error('Ball not found');
+    }
+
+    const commentary = await generate(ball);
+
+    if (
+      typeof commentary !== 'string' ||
+      commentary.trim().length === 0 ||
+      commentary.length > 500
+    ) {
+      throw new Error(
+        'Invalid commentary result'
+      );
+    }
+
+    const completed =
+      await completeCommentaryJob(
+        job,
+        commentary
+      );
+
+    if (!completed) {
+      return {
+        status: 'superseded',
+      };
+    }
+
+    return {
+      status: 'completed',
+
+      event: {
+        type: 'commentary',
+
+        matchId: ball.matchId,
+
+        ballId: ball.id,
+
+        seq: ball.seq,
+
+        commentary,
+      },
+    };
+  } catch {
+    const status = await failCommentaryJob(
+      job
+    );
+
+    return {
+      status: status ?? 'superseded',
+    };
+  }
+}
+
+export function createCommentaryWorker({
+  matchId = env.DEMO_MATCH_ID,
+
+  processJob = processNextCommentary,
+
+  onCommentary = () => {},
+
+  onError = (error) => {
+    console.error(
+      '[Commentary worker]',
+      error.code || error.name
+    );
+  },
+} = {}) {
+  let running = false;
+
+  let timer = null;
+
+  let inFlight = null;
+
+  function schedule(delayMs) {
+    if (!running) return;
+
+    timer = setTimeout(
+      tick,
+      delayMs
+    );
+  }
+
+  async function tick() {
+    if (!running || inFlight) {
+      return;
+    }
+
+    let nextDelay = 1000;
+
+    inFlight = Promise.resolve()
+      .then(async () => {
+        const result = await processJob({
+          matchId,
+        });
+
+        if (
+          result?.status === 'completed'
+        ) {
+          nextDelay = 250;
+
+          await onCommentary(
+            result.event
+          );
+        } else if (
+          result?.status === 'pending' ||
+          result?.status === 'failed'
+        ) {
+          nextDelay = 30000;
+        }
+      });
+
+    try {
+      await inFlight;
+    } catch (error) {
+      nextDelay = 30000;
+
+      onError(error);
+    } finally {
+      inFlight = null;
+
+      schedule(nextDelay);
+    }
+  }
+
+  function start() {
+    if (running) {
+      return false;
+    }
+
+    running = true;
+
+    void tick();
+
+    return true;
+  }
+
+  async function stop() {
+    running = false;
+
+    clearTimeout(timer);
+
+    timer = null;
+
+    if (inFlight) {
+      try {
+        await inFlight;
+      } catch {
+        // The running tick handles the error.
+      }
+    }
+  }
+
+  return {
+    start,
+    stop,
+    isRunning: () => running,
+  };
+}

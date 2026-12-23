@@ -47,6 +47,10 @@ export function useLiveMatch(
 
     let cursor = 0;
 
+    let commentaryRefreshing = false;
+
+    const pendingCommentary = new Map();
+
     let refreshing = false;
 
     let refreshRequested = false;
@@ -113,6 +117,77 @@ export function useLiveMatch(
       }
     }
 
+    async function refreshCommentary() {
+      if (
+        stopped ||
+        commentaryRefreshing ||
+        !socket ||
+        socket.readyState !== 1 ||
+        cursor === 0
+      ) {
+        return;
+      }
+
+      commentaryRefreshing = true;
+
+      try {
+        const history = await getBallHistory(
+          matchId,
+
+          Math.max(
+            0,
+            cursor - MAX_VISIBLE_BALLS
+          ),
+
+          controller.signal,
+
+          MAX_VISIBLE_BALLS
+        );
+
+        if (stopped) return;
+
+        const updates = new Map(
+          history
+            .filter(
+              (ball) =>
+                typeof ball.commentary === 'string' &&
+                ball.commentary.length > 0
+            )
+            .map(
+              (ball) => [
+                ball.id,
+                ball.commentary,
+              ]
+            )
+        );
+
+        setBalls((previous) =>
+          previous.map((ball) => {
+            const commentary = updates.get(
+              ball.id
+            );
+
+            if (
+              !commentary ||
+              ball.commentary === commentary
+            ) {
+              return ball;
+            }
+
+            return {
+              ...ball,
+              commentary,
+            };
+          })
+        );
+      } catch {
+        // Commentary recovery is best-effort.
+        // Never interrupt live ball updates.
+      } finally {
+        commentaryRefreshing = false;
+      }
+    }
+
     function scheduleRetry(action) {
       if (stopped) {
         return;
@@ -175,6 +250,8 @@ export function useLiveMatch(
         setStatus('connected');
 
         void refreshMatch();
+
+        void refreshCommentary();
       };
 
       connection.onmessage =
@@ -186,6 +263,50 @@ export function useLiveMatch(
           try {
             const event =
               JSON.parse(message.data);
+
+            if (event.type === 'commentary') {
+              if (
+                event.matchId !== matchId ||
+                typeof event.ballId !== 'string' ||
+                !Number.isInteger(event.seq) ||
+                event.seq < 1 ||
+                typeof event.commentary !== 'string' ||
+                event.commentary.length > 500
+              ) {
+                return;
+              }
+
+              if (event.seq > cursor) {
+                pendingCommentary.set(
+                  event.seq,
+                  event
+                );
+
+                if (
+                  pendingCommentary.size > 100
+                ) {
+                  pendingCommentary.delete(
+                    pendingCommentary.keys().next().value
+                  );
+                }
+              } else {
+                setBalls((previous) =>
+                  previous.map((ball) =>
+                    ball.id === event.ballId &&
+                    ball.seq === event.seq
+                      ? {
+                          ...ball,
+
+                          commentary:
+                            event.commentary,
+                        }
+                      : ball
+                  )
+                );
+              }
+
+              return;
+            }
 
             if (event.type === 'chat') {
               const chat = event.message;
@@ -241,9 +362,24 @@ export function useLiveMatch(
 
             cursor = event.seq;
 
+            const earlyCommentary =
+              pendingCommentary.get(event.seq);
+
+            pendingCommentary.delete(event.seq);
+
+            const delivery =
+              earlyCommentary?.ballId === event.id
+                ? {
+                    ...event,
+
+                    commentary:
+                      earlyCommentary.commentary,
+                  }
+                : event;
+
             setBalls((previous) => [
               ...previous,
-              event,
+              delivery,
             ].slice(
               -MAX_VISIBLE_BALLS
             ));
@@ -312,7 +448,9 @@ export function useLiveMatch(
                 INITIAL_HISTORY_SIZE
             ),
 
-            controller.signal
+            controller.signal,
+
+            INITIAL_HISTORY_SIZE
           );
 
         if (stopped) {
@@ -355,8 +493,17 @@ export function useLiveMatch(
 
     void initialize();
 
+    const commentaryTimer = setInterval(
+      refreshCommentary,
+      15000
+    );
+
     return () => {
       stopped = true;
+
+      clearInterval(commentaryTimer);
+
+      pendingCommentary.clear();
 
       clearTimeout(retryTimer);
 

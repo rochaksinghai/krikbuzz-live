@@ -61,10 +61,22 @@ export async function getMatch(
 export async function getBallHistory(
   matchId,
   since,
-  signal
+  signal,
+  limit = null
 ) {
+  const params = new URLSearchParams({
+    since: String(since),
+  });
+
+  if (limit !== null) {
+    params.set(
+      'limit',
+      String(limit)
+    );
+  }
+
   const body = await apiRequest(
-    `/api/matches/${encodeURIComponent(matchId)}/balls?since=${since}`,
+    `/api/matches/${encodeURIComponent(matchId)}/balls?${params}`,
 
     { signal }
   );

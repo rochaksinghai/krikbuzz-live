@@ -1,0 +1,822 @@
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeAll,
+  beforeEach,
+  afterEach,
+  afterAll,
+} from 'vitest';
+
+import {
+  randomUUID,
+} from 'node:crypto';
+
+import {
+  query,
+  withTransaction,
+  closePool,
+} from '../../src/db/pool.js';
+
+import {
+  simulateNextBall,
+} from '../../src/simulator/simulator.service.js';
+
+import * as simulatorRepository
+  from '../../src/simulator/simulator.repository.js';
+
+import {
+  getMatchBalls,
+} from '../../src/services/match.service.js';
+
+import {
+  buildCommentaryOptions,
+} from '../../src/ai/commentary.service.js';
+
+import {
+  claimCommentaryJob,
+  completeCommentaryJob,
+  failCommentaryJob,
+} from '../../src/ai/commentary.repository.js';
+
+import {
+  processNextCommentary,
+} from '../../src/ai/commentary.worker.js';
+
+let matchId;
+
+let databaseVerified = false;
+
+async function addBall() {
+  const event = await simulateNextBall(
+    matchId,
+    {
+      force: true,
+      random: () => 0.40,
+    }
+  );
+
+  expect(event.ball.id).toBeTruthy();
+
+  return {
+    id: event.ball.id,
+    seq: event.seq,
+  };
+}
+
+async function getJob(ballId) {
+  const result = await query(
+    `
+      SELECT *
+
+      FROM ai_jobs
+
+      WHERE ball_id = $1
+        AND job_type = 'ball_commentary'
+    `,
+    [ballId]
+  );
+
+  return result.rows[0];
+}
+
+async function fixtureGenerator(ball) {
+  return buildCommentaryOptions(ball)[0];
+}
+
+async function makeJobAvailable(ballId) {
+  await query(
+    `
+      UPDATE ai_jobs
+
+      SET available_at =
+        clock_timestamp() - INTERVAL '1 second'
+
+      WHERE ball_id = $1
+    `,
+    [ballId]
+  );
+}
+
+describe('Database-backed commentary worker', () => {
+  beforeAll(async () => {
+    if (process.env.NODE_ENV !== 'test') {
+      throw new Error(
+        'Commentary tests require NODE_ENV=test'
+      );
+    }
+
+    const result = await query(
+      'SELECT current_database() AS name'
+    );
+
+    if (
+      result.rows[0].name !==
+      'krikbuzz_live_test'
+    ) {
+      throw new Error(
+        'Unsafe commentary test database'
+      );
+    }
+
+    databaseVerified = true;
+  });
+
+  beforeEach(async () => {
+    matchId = `ai-${randomUUID()}`;
+
+    await withTransaction(async (client) => {
+      await client.query(
+        `
+          INSERT INTO matches (
+            id,
+            title,
+            team_a_id,
+            team_b_id,
+            status,
+            overs_limit
+          )
+
+          VALUES (
+            $1,
+            'Commentary integration test',
+            'india',
+            'australia',
+            'live',
+            20
+          )
+        `,
+        [matchId]
+      );
+
+      const innings =
+        await simulatorRepository.createInnings(
+          client,
+          {
+            matchId,
+            cycle: 1,
+            inningsNumber: 1,
+            battingTeamId: 'india',
+            bowlingTeamId: 'australia',
+          }
+        );
+
+      const battingOrder =
+        await simulatorRepository.getTeamPlayerIds(
+          client,
+          'india'
+        );
+
+      const bowlers =
+        await simulatorRepository.getTeamPlayerIds(
+          client,
+          'australia'
+        );
+
+      await simulatorRepository.createSimulationState(
+        client,
+        {
+          inningsId: innings.id,
+          battingOrder,
+          bowlingOrder: bowlers.slice(0, 5),
+        }
+      );
+    });
+  });
+
+  afterEach(async () => {
+    if (!databaseVerified || !matchId) {
+      return;
+    }
+
+    await withTransaction(async (client) => {
+      await client.query(
+        `
+          DELETE FROM ai_jobs
+
+          WHERE ball_id IN (
+            SELECT id FROM balls
+            WHERE match_id = $1
+          )
+
+          OR innings_id IN (
+            SELECT id FROM innings
+            WHERE match_id = $1
+          )
+        `,
+        [matchId]
+      );
+
+      await client.query(
+        `
+          DELETE FROM balls
+          WHERE match_id = $1
+        `,
+        [matchId]
+      );
+
+      await client.query(
+        `
+          DELETE FROM innings
+          WHERE match_id = $1
+        `,
+        [matchId]
+      );
+
+      await client.query(
+        `
+          DELETE FROM matches
+          WHERE id = $1
+        `,
+        [matchId]
+      );
+    });
+
+    matchId = null;
+  });
+
+  afterAll(async () => {
+    await closePool();
+  });
+
+  it('returns null when no commentary job exists', async () => {
+    await expect(
+      processNextCommentary({
+        matchId,
+        generate: fixtureGenerator,
+      })
+    ).resolves.toBeNull();
+  });
+
+  it('processes a simulator-generated commentary job', async () => {
+    const ball = await addBall();
+
+    const pending = await getJob(ball.id);
+
+    expect(pending.status).toBe('pending');
+
+    const result =
+      await processNextCommentary({
+        matchId,
+        generate: fixtureGenerator,
+      });
+
+    expect(result.status).toBe('completed');
+
+    expect(result.event).toMatchObject({
+      type: 'commentary',
+      matchId,
+      ballId: ball.id,
+      seq: ball.seq,
+    });
+
+    const job = await getJob(ball.id);
+
+    expect(job.status).toBe('completed');
+    expect(job.attempts).toBe(1);
+    expect(job.locked_at).toBeNull();
+    expect(job.completed_at).toBeTruthy();
+
+    expect(job.result).toBe(
+      result.event.commentary
+    );
+
+    const history = await getMatchBalls(
+      matchId,
+      0
+    );
+
+    expect(history[0].commentary)
+      .toBe(result.event.commentary);
+  });
+
+  it('prevents concurrent workers from claiming one job twice', async () => {
+    await addBall();
+
+    const claims = await Promise.all([
+      claimCommentaryJob(matchId),
+      claimCommentaryJob(matchId),
+      claimCommentaryJob(matchId),
+    ]);
+
+    expect(
+      claims.filter(Boolean)
+    ).toHaveLength(1);
+  });
+
+  it('does not process an already completed job again', async () => {
+    await addBall();
+
+    const generate = vi.fn(
+      fixtureGenerator
+    );
+
+    const first = await processNextCommentary({
+      matchId,
+      generate,
+    });
+
+    const second = await processNextCommentary({
+      matchId,
+      generate,
+    });
+
+    expect(first.status).toBe('completed');
+
+    expect(second).toBeNull();
+
+    expect(generate)
+      .toHaveBeenCalledTimes(1);
+  });
+
+  it('schedules retry after provider failure', async () => {
+    const ball = await addBall();
+
+    const generate = vi.fn(async () => {
+      throw new Error('Provider unavailable');
+    });
+
+    const result =
+      await processNextCommentary({
+        matchId,
+        generate,
+      });
+
+    expect(result.status).toBe('pending');
+
+    const job = await getJob(ball.id);
+
+    expect(job.status).toBe('pending');
+    expect(job.attempts).toBe(1);
+    expect(job.locked_at).toBeNull();
+    expect(job.last_error).toBeTruthy();
+
+    expect(
+      new Date(job.available_at).getTime()
+    ).toBeGreaterThan(Date.now());
+
+    await expect(
+      processNextCommentary({
+        matchId,
+        generate,
+      })
+    ).resolves.toBeNull();
+
+    expect(generate)
+      .toHaveBeenCalledTimes(1);
+  });
+
+  it('fails permanently after three attempts', async () => {
+    const ball = await addBall();
+
+    const generate = vi.fn(async () => {
+      throw new Error('Provider unavailable');
+    });
+
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      await makeJobAvailable(ball.id);
+
+      const result =
+        await processNextCommentary({
+          matchId,
+          generate,
+        });
+
+      expect(result.status).toBe(
+        attempt === 3
+          ? 'failed'
+          : 'pending'
+      );
+    }
+
+    const job = await getJob(ball.id);
+
+    expect(job.status).toBe('failed');
+    expect(job.attempts).toBe(3);
+    expect(job.completed_at).toBeTruthy();
+
+    expect(generate)
+      .toHaveBeenCalledTimes(3);
+
+    const history = await getMatchBalls(
+      matchId,
+      0
+    );
+
+    expect(history[0].commentary).toBeNull();
+
+    await expect(
+      claimCommentaryJob(matchId)
+    ).resolves.toBeNull();
+  });
+
+  it('recovers stale jobs and prevents stale worker overwrites', async () => {
+    const ball = await addBall();
+
+    const stale = await claimCommentaryJob(
+      matchId
+    );
+
+    expect(stale.attempts).toBe(1);
+
+    await query(
+      `
+        UPDATE ai_jobs
+
+        SET locked_at =
+          clock_timestamp() - INTERVAL '61 seconds'
+
+        WHERE id = $1
+      `,
+      [stale.id]
+    );
+
+    const recovered =
+      await claimCommentaryJob(matchId);
+
+    expect(recovered.id).toBe(stale.id);
+    expect(recovered.attempts).toBe(2);
+
+    await expect(
+      completeCommentaryJob(
+        stale,
+        'Stale worker result'
+      )
+    ).resolves.toBe(false);
+
+    await expect(
+      failCommentaryJob(stale)
+    ).resolves.toBeNull();
+
+    await expect(
+      completeCommentaryJob(
+        recovered,
+        'Recovered worker result'
+      )
+    ).resolves.toBe(true);
+
+    const job = await getJob(ball.id);
+
+    expect(job.status).toBe('completed');
+
+    expect(job.result).toBe(
+      'Recovered worker result'
+    );
+  });
+
+  it('marks an exhausted stale job as failed', async () => {
+    const ball = await addBall();
+
+    const job =
+      await claimCommentaryJob(matchId);
+
+    await query(
+      `
+        UPDATE ai_jobs
+
+        SET
+          attempts = 3,
+
+          locked_at =
+            clock_timestamp() - INTERVAL '61 seconds'
+
+        WHERE id = $1
+      `,
+      [job.id]
+    );
+
+    await expect(
+      claimCommentaryJob(matchId)
+    ).resolves.toBeNull();
+
+    const exhausted = await getJob(ball.id);
+
+    expect(exhausted.status).toBe('failed');
+    expect(exhausted.attempts).toBe(3);
+  });
+
+  it('does not claim jobs belonging to a different match', async () => {
+    await addBall();
+
+    const result = await claimCommentaryJob(
+      `unused-${randomUUID()}`
+    );
+
+    expect(result).toBeNull();
+
+    const actual =
+      await claimCommentaryJob(matchId);
+
+    expect(actual).not.toBeNull();
+  });
+
+  it('continues simulation while AI generation is waiting', async () => {
+    const first = await addBall();
+
+    let release;
+    let notifyEntered;
+
+    const entered = new Promise((resolve) => {
+      notifyEntered = resolve;
+    });
+
+    const gate = new Promise((resolve) => {
+      release = resolve;
+    });
+
+    const generate = async (ball) => {
+      notifyEntered();
+
+      await gate;
+
+      return fixtureGenerator(ball);
+    };
+
+    const processing = processNextCommentary({
+      matchId,
+      generate,
+    });
+
+    try {
+      await entered;
+
+      const second = await addBall();
+
+      expect(second.seq).toBe(
+        first.seq + 1
+      );
+
+      const firstJob = await getJob(first.id);
+
+      expect(firstJob.status)
+        .toBe('processing');
+    } finally {
+      release();
+    }
+
+    const completed = await processing;
+
+    expect(completed.status).toBe('completed');
+  }, 15000);
+
+  it('broadcasts commentary without advancing the ball sequence', async () => {
+    const { createServer } =
+      await import('node:http');
+
+    const { once } =
+      await import('node:events');
+
+    const { WebSocket } =
+      await import('ws');
+
+    const { default: app } =
+      await import('../../src/app.js');
+
+    const { attachWebSocketHub } =
+      await import(
+        '../../src/websocket/websocket.hub.js'
+      );
+
+    const { publishCommentary } =
+      await import(
+        '../../src/ai/commentary.events.js'
+      );
+
+    const { getMatch } =
+      await import(
+        '../../src/services/match.service.js'
+      );
+
+    const server = createServer(app);
+
+    const hub = attachWebSocketHub(server);
+
+    const sockets = [];
+
+    function sleep(ms) {
+      return new Promise((resolve) => {
+        setTimeout(resolve, ms);
+      });
+    }
+
+    async function waitUntil(condition) {
+      const deadline = Date.now() + 5000;
+
+      while (Date.now() < deadline) {
+        if (condition()) return;
+
+        await sleep(10);
+      }
+
+      throw new Error(
+        'Timed out waiting for commentary event'
+      );
+    }
+
+    try {
+      const ball = await addBall();
+
+      await new Promise((resolve) => {
+        server.listen(
+          0,
+          '127.0.0.1',
+          resolve
+        );
+      });
+
+      const base =
+        `ws://127.0.0.1:${server.address().port}`;
+
+      async function connect(selectedMatch, since) {
+        const socket = new WebSocket(
+          `${base}/ws?matchId=${selectedMatch}&since=${since}`
+        );
+
+        sockets.push(socket);
+
+        socket.on('error', () => {});
+
+        const messages = [];
+
+        socket.on('message', (data) => {
+          messages.push(
+            JSON.parse(data.toString())
+          );
+        });
+
+        await once(socket, 'open');
+
+        return messages;
+      }
+
+      const messages = await connect(
+        matchId,
+        ball.seq
+      );
+
+      const demo = await getMatch('demo');
+
+      const otherMessages = await connect(
+        'demo',
+        demo.lastSeq
+      );
+
+      await waitUntil(
+        () => hub.getStats().clients === 2
+      );
+
+      const result =
+        await processNextCommentary({
+          matchId,
+          generate: fixtureGenerator,
+        });
+
+      expect(result.status).toBe('completed');
+
+      publishCommentary(result.event);
+
+      await waitUntil(
+        () => messages.some(
+          (event) =>
+            event.type === 'commentary'
+        )
+      );
+
+      expect(
+        messages.filter(
+          (event) =>
+            event.type === 'commentary'
+        )
+      ).toEqual([result.event]);
+
+      const nextBall = await addBall();
+
+      await waitUntil(
+        () => messages.some(
+          (event) =>
+            event.type === 'ball' &&
+            event.seq === nextBall.seq
+        )
+      );
+
+      expect(nextBall.seq)
+        .toBe(ball.seq + 1);
+
+      expect(
+        messages
+          .filter(
+            (event) => event.type === 'ball'
+          )
+          .map(
+            (event) => event.seq
+          )
+      ).toEqual([nextBall.seq]);
+
+      await sleep(300);
+
+      expect(
+        otherMessages.filter(
+          (event) =>
+            event.type === 'commentary'
+        )
+      ).toHaveLength(0);
+
+      const history = await getMatchBalls(
+        matchId,
+        0
+      );
+
+      expect(history[0].commentary)
+        .toBe(result.event.commentary);
+    } finally {
+      for (const socket of sockets) {
+        socket.terminate();
+      }
+
+      await hub.close();
+
+      if (server.listening) {
+        await new Promise((resolve) => {
+          server.close(resolve);
+        });
+      }
+    }
+  }, 15000);
+
+  it('returns bounded history containing persisted commentary', async () => {
+    const { default: request } =
+      await import('supertest');
+
+    const { default: app } =
+      await import('../../src/app.js');
+
+    const first = await addBall();
+
+    await addBall();
+
+    const result =
+      await processNextCommentary({
+        matchId,
+        generate: fixtureGenerator,
+      });
+
+    expect(result.status).toBe('completed');
+
+    expect(result.event.ballId).toBe(first.id);
+
+    const response = await request(app)
+      .get(
+        `/api/matches/${matchId}/balls?since=0&limit=1`
+      );
+
+    expect(response.status).toBe(200);
+
+    expect(response.body.balls)
+      .toHaveLength(1);
+
+    expect(response.body.balls[0])
+      .toMatchObject({
+        id: first.id,
+        seq: first.seq,
+        commentary: result.event.commentary,
+      });
+
+    const legacy = await request(app)
+      .get(
+        `/api/matches/${matchId}/balls?since=0`
+      );
+
+    expect(legacy.status).toBe(200);
+
+    expect(legacy.body.balls)
+      .toHaveLength(2);
+  });
+
+  it.each([
+    '0',
+    '-1',
+    '1.5',
+    '1001',
+    'abc',
+    '',
+    '1&limit=2',
+  ])(
+    'rejects invalid history limit: %s',
+    async (limit) => {
+      const { default: request } =
+        await import('supertest');
+
+      const { default: app } =
+        await import('../../src/app.js');
+
+      const response = await request(app)
+        .get(
+          `/api/matches/${matchId}/balls?since=0&limit=${limit}`
+        );
+
+      expect(response.status).toBe(400);
+    }
+  );
+
+});

@@ -25,6 +25,16 @@ const sinceSchema = z.string()
       value <= 2147483647
   );
 
+const limitSchema = z.string()
+  .regex(/^\d+$/)
+  .transform(Number)
+  .refine(
+    (value) =>
+      Number.isSafeInteger(value) &&
+      value >= 1 &&
+      value <= 1000
+  );
+
 export function validateMatchId(value) {
   const parsed =
     matchIdSchema.safeParse(value);
@@ -98,9 +108,27 @@ export async function getMatchBallsController(
       );
     }
 
+    let limit = null;
+
+    if (req.query.limit !== undefined) {
+      const parsedLimit = limitSchema.safeParse(
+        req.query.limit
+      );
+
+      if (!parsedLimit.success) {
+        throw new HttpError(
+          400,
+          'Invalid ball history limit'
+        );
+      }
+
+      limit = parsedLimit.data;
+    }
+
     const balls = await getMatchBalls(
       matchId,
-      parsed.data
+      parsed.data,
+      limit
     );
 
     return res.status(200).json({

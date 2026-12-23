@@ -25,7 +25,21 @@ import {
   attachWebSocketHub,
 } from './websocket/websocket.hub.js';
 
+import {
+  createCommentaryWorker,
+} from './ai/commentary.worker.js';
+
+import {
+  publishCommentary,
+} from './ai/commentary.events.js';
+
 const server = createServer(app);
+
+const commentaryWorker = createCommentaryWorker({
+  matchId: env.DEMO_MATCH_ID,
+
+  onCommentary: publishCommentary,
+});
 
 const websocketHub =
   attachWebSocketHub(server);
@@ -132,6 +146,21 @@ async function startServer() {
       if (env.NODE_ENV !== 'test') {
         scheduler.start();
 
+        if (
+          env.AI_COMMENTARY_ENABLED &&
+          env.GEMINI_API_KEY
+        ) {
+          commentaryWorker.start();
+
+          console.log(
+            '[AI] Commentary worker started'
+          );
+        } else {
+          console.log(
+            '[AI] Commentary worker disabled'
+          );
+        }
+
         console.log(
           `Simulator started for match: ${env.DEMO_MATCH_ID}`
         );
@@ -164,12 +193,16 @@ async function shutdown(
     );
 
     process.exit(1);
-  }, 10000);
+  }, 25000);
 
   timeout.unref();
 
   try {
-    await scheduler.stop();
+    await Promise.all([
+      scheduler.stop(),
+
+      commentaryWorker.stop(),
+    ]);
 
     await websocketHub.close();
 
