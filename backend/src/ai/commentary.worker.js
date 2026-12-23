@@ -136,9 +136,12 @@ export function createCommentaryWorker({
         ) {
           nextDelay = minJobIntervalMs;
 
-          await onCommentary(
-            result.event
-          );
+          const events =
+            result.events ?? [result.event];
+
+          for (const event of events) {
+            await onCommentary(event);
+          }
         } else if (
           result?.status === 'pending' ||
           result?.status === 'failed'

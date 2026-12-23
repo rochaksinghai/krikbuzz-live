@@ -30,6 +30,10 @@ import {
 } from './ai/commentary.worker.js';
 
 import {
+  processNextCommentaryBatch,
+} from './ai/commentary.batch.worker.js';
+
+import {
   publishCommentary,
 } from './ai/commentary.events.js';
 
@@ -48,6 +52,8 @@ const redisBridge = env.REDIS_URL
 
 const commentaryWorker = createCommentaryWorker({
   matchId: env.DEMO_MATCH_ID,
+
+  processJob: processNextCommentaryBatch,
 
   minJobIntervalMs: env.AI_COMMENTARY_INTERVAL_MS,
 

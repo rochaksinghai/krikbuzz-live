@@ -516,3 +516,31 @@ ChatGPT assisted with:
 - Player statistics are scoped to the current simulated match cycle.
 - Unsupported questions are refused.
 - Public cloud verification remains pending.
+
+## Phase 15 - Grounded Batch AI Commentary
+
+### Implementation
+
+- Batched up to 24 ball commentary jobs per Gemini generation call.
+- Strict sequence, identity and grounded-option validation.
+- Atomic PostgreSQL batch claiming and completion.
+- Concurrent worker isolation using SKIP LOCKED.
+- Retry scheduling and stale-worker protection.
+- Ordered commentary WebSocket notifications.
+- Commentary processing remains independent of the ball simulator.
+
+### Verification
+
+- All 338 automated tests passed across 23 suites.
+- Live Gemini generated 24 valid commentaries in one generation call in 4005 ms.
+- Two live WebSocket clients received seven consecutive new balls each.
+- Four shared grounded commentaries and eight commentary deliveries verified.
+- No ball sequence gaps or duplicate ball deliveries observed.
+- PostgreSQL commentary persistence and completed job statuses verified.
+- Existing local 50-client ball fan-out test recorded maximum latency of 35 ms.
+
+### Limitations
+
+- AI generation is asynchronous and may lag the scoreboard.
+- Provider availability and quotas can affect commentary coverage.
+- Sustained production throughput and free-tier availability remain unverified.

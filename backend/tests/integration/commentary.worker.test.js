@@ -44,6 +44,26 @@ import {
   processNextCommentary,
 } from '../../src/ai/commentary.worker.js';
 
+import {
+  processNextCommentaryBatch,
+} from '../../src/ai/commentary.batch.worker.js';
+
+import {
+  claimCommentaryJobs,
+  completeCommentaryBatch,
+} from '../../src/ai/commentary.repository.js';
+
+function batchFixture(balls) {
+  return balls.map((ball) => ({
+    ballId: ball.id,
+
+    seq: ball.seq,
+
+    commentary:
+      buildCommentaryOptions(ball)[0],
+  }));
+}
+
 let matchId;
 
 let databaseVerified = false;
@@ -238,6 +258,227 @@ describe('Database-backed commentary worker', () => {
 
   afterAll(async () => {
     await closePool();
+  });
+
+  it('returns null for an empty batch queue', async () => {
+    const generate = vi.fn(batchFixture);
+
+    await expect(
+      processNextCommentaryBatch({
+        matchId,
+        generate,
+      })
+    ).resolves.toBeNull();
+
+    expect(generate).not.toHaveBeenCalled();
+  });
+
+  it('atomically processes 24 commentary jobs', async () => {
+    const balls = [];
+
+    for (let index = 0; index < 24; index++) {
+      balls.push(await addBall());
+    }
+
+    const generate = vi.fn(batchFixture);
+
+    const result =
+      await processNextCommentaryBatch({
+        matchId,
+        generate,
+      });
+
+    expect(result.status).toBe('completed');
+
+    expect(result.events).toHaveLength(24);
+
+    expect(generate)
+      .toHaveBeenCalledTimes(1);
+
+    expect(
+      result.events.map((event) => event.seq)
+    ).toEqual(
+      balls.map((ball) => ball.seq)
+    );
+
+    const history = await getMatchBalls(
+      matchId,
+      0
+    );
+
+    for (const event of result.events) {
+      const job = await getJob(event.ballId);
+
+      expect(job.status).toBe('completed');
+
+      expect(job.attempts).toBe(1);
+
+      expect(job.result)
+        .toBe(event.commentary);
+
+      expect(
+        history.find(
+          (ball) => ball.id === event.ballId
+        ).commentary
+      ).toBe(event.commentary);
+    }
+
+    await expect(
+      processNextCommentaryBatch({
+        matchId,
+        generate,
+      })
+    ).resolves.toBeNull();
+  });
+
+  it('prevents overlapping concurrent batch claims', async () => {
+    for (let index = 0; index < 6; index++) {
+      await addBall();
+    }
+
+    const batches = await Promise.all([
+      claimCommentaryJobs(matchId, 3),
+
+      claimCommentaryJobs(matchId, 3),
+    ]);
+
+    expect(batches[0]).toHaveLength(3);
+
+    expect(batches[1]).toHaveLength(3);
+
+    const jobs = batches.flat();
+
+    expect(
+      new Set(jobs.map((job) => job.id)).size
+    ).toBe(6);
+  });
+
+  it('retries failed commentary batches safely', async () => {
+    const first = await addBall();
+
+    const second = await addBall();
+
+    const result =
+      await processNextCommentaryBatch({
+        matchId,
+
+        generate: async () => {
+          throw new Error('Provider failure');
+        },
+      });
+
+    expect(result.status).toBe('pending');
+
+    expect(result.events).toEqual([]);
+
+    for (const ball of [first, second]) {
+      const job = await getJob(ball.id);
+
+      expect(job.status).toBe('pending');
+
+      expect(job.attempts).toBe(1);
+
+      expect(job.result).toBeNull();
+
+      await makeJobAvailable(ball.id);
+    }
+
+    const recovered =
+      await processNextCommentaryBatch({
+        matchId,
+        generate: batchFixture,
+      });
+
+    expect(recovered.status).toBe('completed');
+
+    expect(recovered.events).toHaveLength(2);
+
+    expect(
+      (await getJob(first.id)).attempts
+    ).toBe(2);
+  });
+
+  it('rejects hallucinated commentary before persistence', async () => {
+    const ball = await addBall();
+
+    const result =
+      await processNextCommentaryBatch({
+        matchId,
+
+        generate: async (balls) =>
+          balls.map((entry) => ({
+            ballId: entry.id,
+
+            seq: entry.seq,
+
+            commentary: 'Invented score 999/0',
+          })),
+      });
+
+    expect(result.status).toBe('pending');
+
+    expect(result.events).toEqual([]);
+
+    expect(
+      (await getJob(ball.id)).result
+    ).toBeNull();
+
+    const history = await getMatchBalls(
+      matchId,
+      0
+    );
+
+    expect(history[0].commentary).toBeNull();
+  });
+
+  it('prevents stale batch completion from overwriting recovered jobs', async () => {
+    const ball = await addBall();
+
+    const [stale] =
+      await claimCommentaryJobs(matchId, 1);
+
+    await query(
+      `
+        UPDATE ai_jobs
+
+        SET locked_at =
+          clock_timestamp() - INTERVAL '61 seconds'
+
+        WHERE id = $1
+      `,
+      [stale.id]
+    );
+
+    const [recovered] =
+      await claimCommentaryJobs(matchId, 1);
+
+    expect(recovered.attempts).toBe(2);
+
+    const completed =
+      await completeCommentaryBatch([
+        {
+          job: recovered,
+
+          commentary: 'Recovered result',
+        },
+      ]);
+
+    expect(completed).toHaveLength(1);
+
+    const staleCompletion =
+      await completeCommentaryBatch([
+        {
+          job: stale,
+
+          commentary: 'Stale result',
+        },
+      ]);
+
+    expect(staleCompletion).toEqual([]);
+
+    expect(
+      (await getJob(ball.id)).result
+    ).toBe('Recovered result');
   });
 
   it('returns null when no commentary job exists', async () => {

@@ -51,6 +51,55 @@ describe('Background commentary scheduler', () => {
     }
   });
 
+  it('publishes every completed batch event in order', async () => {
+    const events = [1, 2, 3].map((seq) => ({
+      type: 'commentary',
+
+      matchId: 'demo',
+
+      ballId: `ball-${seq}`,
+
+      seq,
+
+      commentary: 'Recorded delivery.',
+    }));
+
+    const processJob = vi.fn()
+      .mockResolvedValueOnce({
+        status: 'completed',
+        events,
+      })
+      .mockResolvedValue(null);
+
+    const onCommentary = vi.fn();
+
+    const worker = createCommentaryWorker({
+      processJob,
+
+      onCommentary,
+
+      minJobIntervalMs: 30000,
+    });
+
+    try {
+      worker.start();
+
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(onCommentary.mock.calls)
+        .toEqual(
+          events.map((event) => [event])
+        );
+
+      await vi.advanceTimersByTimeAsync(29999);
+
+      expect(processJob)
+        .toHaveBeenCalledTimes(1);
+    } finally {
+      await worker.stop();
+    }
+  });
+
   it('publishes successful commentary events', async () => {
     const event = {
       type: 'commentary',
