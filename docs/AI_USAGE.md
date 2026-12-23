@@ -365,3 +365,41 @@ ChatGPT assisted with:
 - Real provider commentary generation remains unverified.
 - Automated browser-level commentary testing is pending.
 - Distributed commentary broadcasting is pending.
+
+## Phase 10 - Database-Grounded Match Q&A
+
+### AI assistance
+
+- Verified match fact construction.
+- Structured Gemini answer selection.
+- Database-based deterministic fallback.
+- Unsupported question refusal.
+- Snapshot sequence tracking.
+- Public Q&A REST API.
+- Request validation and rate limiting.
+- Responsive React Q&A interface.
+- Stale answer indicators.
+- Unit and API contract tests.
+
+### Local verification
+
+- All 302 automated tests passed across 21 test suites.
+- All 40 new Q&A tests passed.
+- Frontend production build passed.
+- Live Q&A API returned recorded match information.
+- Browser displayed correct database-based score answers.
+- Unsupported winner prediction was refused.
+- Snapshot sequence and stale answer indicators verified.
+- Existing 50-client ball delivery passed with maximum latency of 46 ms.
+- Backend and frontend npm audits reported zero known vulnerabilities.
+
+### Implementation decisions and limitations
+
+- Gemini selects an answer key from verified match facts.
+- Arbitrary AI-generated statistics are rejected.
+- Database fallback supports predefined question patterns.
+- Response provenance is displayed in the frontend.
+- External AI responses were mocked during automated testing.
+- Live Gemini authentication and classification remain unverified.
+- AI Q&A is disabled by default.
+- Production rate limiting and automated browser tests remain pending.

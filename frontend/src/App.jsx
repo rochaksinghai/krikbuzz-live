@@ -1,5 +1,6 @@
 import React from 'react';
 import FanPanel from './FanPanel.jsx';
+import MatchQAPanel from './MatchQAPanel.jsx';
 
 import {
   useLiveMatch,
@@ -488,6 +489,15 @@ export default function App() {
 
               <RecentBalls
                 balls={balls}
+              />
+
+              <MatchQAPanel
+                key={match.id}
+                matchId={match.id}
+                latestSeq={Math.max(
+                  match.lastSeq,
+                  balls.at(-1)?.seq || 0
+                )}
               />
 
               <FanPanel

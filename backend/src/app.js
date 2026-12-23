@@ -1,5 +1,8 @@
 import express from 'express';
 
+import qaRoutes
+  from './routes/qa.routes.js';
+
 import chatRoutes
   from './routes/chat.routes.js';
 
@@ -80,6 +83,11 @@ app.use(
 app.use(
   '/api/matches',
   chatRoutes
+);
+
+app.use(
+  '/api/matches',
+  qaRoutes
 );
 
 app.use(notFoundHandler);
