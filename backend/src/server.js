@@ -49,6 +49,8 @@ const redisBridge = env.REDIS_URL
 const commentaryWorker = createCommentaryWorker({
   matchId: env.DEMO_MATCH_ID,
 
+  minJobIntervalMs: env.AI_COMMENTARY_INTERVAL_MS,
+
   onCommentary: publishCommentary,
 });
 

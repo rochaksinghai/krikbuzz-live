@@ -1,8 +1,55 @@
+import { setTimeout as delay } from 'node:timers/promises';
+
 import { env } from '../config/env.js';
 
 import {
   HttpError,
 } from '../utils/httpError.js';
+
+const RETRYABLE_STATUS = new Set([
+  500,
+  502,
+  503,
+  504,
+]);
+
+async function fetchWithRetry(
+  fetchImpl,
+  endpoint,
+  options
+) {
+  const first = await fetchImpl(
+    endpoint,
+    options
+  );
+
+  if (
+    !RETRYABLE_STATUS.has(first.status) ||
+    options.signal.aborted
+  ) {
+    return first;
+  }
+
+  console.warn(
+    '[Gemini] Transient HTTP error, retrying once:',
+    first.status
+  );
+
+  await first.body?.cancel().catch(() => {});
+
+  await delay(
+    300 + Math.floor(Math.random() * 200),
+    undefined,
+    {
+      signal: options.signal,
+    }
+  );
+
+  return fetchImpl(
+    endpoint,
+    options
+  );
+}
 
 export async function generateGeminiJson({
   systemInstruction,
@@ -28,7 +75,7 @@ export async function generateGeminiJson({
   let response;
 
   try {
-    response = await fetchImpl(endpoint, {
+    response = await fetchWithRetry(fetchImpl, endpoint, {
       method: 'POST',
 
       headers: {

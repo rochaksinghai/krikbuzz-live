@@ -88,6 +88,8 @@ export function createCommentaryWorker({
 
   processJob = processNextCommentary,
 
+  minJobIntervalMs = 250,
+
   onCommentary = () => {},
 
   onError = (error) => {
@@ -125,10 +127,14 @@ export function createCommentaryWorker({
           matchId,
         });
 
+        if (result) {
+          nextDelay = minJobIntervalMs;
+        }
+
         if (
           result?.status === 'completed'
         ) {
-          nextDelay = 250;
+          nextDelay = minJobIntervalMs;
 
           await onCommentary(
             result.event
@@ -137,14 +143,14 @@ export function createCommentaryWorker({
           result?.status === 'pending' ||
           result?.status === 'failed'
         ) {
-          nextDelay = 30000;
+          nextDelay = Math.max(30000, minJobIntervalMs);
         }
       });
 
     try {
       await inFlight;
     } catch (error) {
-      nextDelay = 30000;
+      nextDelay = Math.max(30000, minJobIntervalMs);
 
       onError(error);
     } finally {

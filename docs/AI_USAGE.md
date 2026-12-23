@@ -447,3 +447,45 @@ ChatGPT assisted with:
 - Distributed chat and commentary verification used isolated test fixtures.
 - Live Gemini authentication and moderation remain unverified.
 - Distributed production load testing remains pending.
+
+## Phase 12 - Live Gemini Integration and Provider Resilience
+
+### AI assistance
+
+- Gemini authentication diagnosis.
+- Working model selection.
+- Bounded retry for transient upstream errors.
+- Shared request timeout enforcement.
+- Configurable commentary job processing interval.
+- Reproducible live AI smoke verification.
+- End-to-end browser and distributed delivery verification.
+
+### Local verification
+
+- All 311 automated tests passed across 21 test suites.
+- Gemini API authentication succeeded.
+- Gemini 3.5 Flash-Lite selected after compatibility verification.
+- Live Gemini approved normal fan chat.
+- Live Gemini rejected personal abuse.
+- Live grounded commentary generation passed.
+- Live Hinglish match Q&A passed.
+- Unsupported winner prediction was refused.
+- Browser displayed Gemini-selected match information.
+- Browser displayed successful chat approval and abuse rejection.
+- Live commentary persisted in PostgreSQL.
+- Identical AI commentary delivered to two independent WebSocket instances.
+- Backend npm audit reported zero known vulnerabilities.
+
+### Implementation decisions and limitations
+
+- Gemini API keys remain private and excluded from Git.
+- Transient upstream HTTP failures receive at most one retry.
+- Authentication, permission and quota errors are not automatically retried.
+- Chat moderation remains fail-closed.
+- Q&A retains its deterministic database-based fallback.
+- Background commentary uses a configurable interval.
+- Default server commentary interval is 30 seconds to limit API usage.
+- Pending commentary jobs are retained.
+- Commentary may lag behind individual deliveries under constrained quotas.
+- Live verification used a limited set of representative questions and messages.
+- Production provider availability and rate limits remain external dependencies.

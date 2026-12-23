@@ -52,6 +52,13 @@ const envSchema = z.object({
     .default('false')
     .transform((value) => value === 'true'),
 
+  AI_COMMENTARY_INTERVAL_MS: z.coerce
+    .number()
+    .int()
+    .min(250)
+    .max(300000)
+    .default(30000),
+
   AI_COMMENTARY_ENABLED: z
     .enum(['true', 'false'])
     .default('false')
@@ -69,7 +76,7 @@ const envSchema = z.object({
   GEMINI_MODEL: z
     .string()
     .regex(/^[a-zA-Z0-9._-]+$/)
-    .default('gemini-3.8-flash'),
+    .default('gemini-3.5-flash-lite'),
 
   NODE_ENV: z
     .enum(['development', 'test', 'production'])

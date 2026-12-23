@@ -239,4 +239,92 @@ describe('Gemini structured JSON client', () => {
 
     expect(fetchImpl).not.toHaveBeenCalled();
   });
+
+  it('retries one transient provider failure', async () => {
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(
+        response({
+          error: { status: 'UNAVAILABLE' },
+        }, 503)
+      )
+      .mockResolvedValueOnce(
+        response({
+          candidates: [{
+            finishReason: 'STOP',
+            content: {
+              parts: [{
+                text: '{"allowed":true}',
+              }],
+            },
+          }],
+        })
+      );
+
+    await expect(generate(fetchImpl))
+      .resolves.toEqual({
+        blocked: false,
+        data: { allowed: true },
+      });
+
+    expect(fetchImpl)
+      .toHaveBeenCalledTimes(2);
+
+    expect(fetchImpl.mock.calls[0][1].signal)
+      .toBe(fetchImpl.mock.calls[1][1].signal);
+  });
+
+  it.each([400, 401, 403, 429])(
+    'does not retry HTTP %s',
+    async (status) => {
+      const fetchImpl = vi.fn(async () =>
+        response({
+          error: { status },
+        }, status)
+      );
+
+      await expect(generate(fetchImpl))
+        .rejects.toMatchObject({
+          status: 503,
+        });
+
+      expect(fetchImpl)
+        .toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it('stops after one unsuccessful retry', async () => {
+    const fetchImpl = vi.fn(async () =>
+      response({
+        error: { status: 'UNAVAILABLE' },
+      }, 503)
+    );
+
+    await expect(generate(fetchImpl))
+      .rejects.toMatchObject({
+        status: 503,
+      });
+
+    expect(fetchImpl)
+      .toHaveBeenCalledTimes(2);
+  });
+
+  it('does not exceed the shared timeout budget', async () => {
+    const fetchImpl = vi.fn(async () =>
+      response({
+        error: { status: 'UNAVAILABLE' },
+      }, 503)
+    );
+
+    await expect(
+      generate(fetchImpl, {
+        timeoutMs: 50,
+      })
+    ).rejects.toMatchObject({
+      status: 503,
+    });
+
+    expect(fetchImpl)
+      .toHaveBeenCalledTimes(1);
+  });
+
 });

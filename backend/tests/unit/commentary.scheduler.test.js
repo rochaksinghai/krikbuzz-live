@@ -226,4 +226,49 @@ describe('Background commentary scheduler', () => {
     expect(processJob)
       .toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    'completed',
+    'superseded',
+  ])(
+    'respects configured interval after %s jobs',
+    async (status) => {
+      const processJob = vi.fn()
+        .mockResolvedValueOnce({
+          status,
+          event: {
+            type: 'commentary',
+            matchId: 'demo',
+          },
+        })
+        .mockResolvedValue(null);
+
+      const worker = createCommentaryWorker({
+        processJob,
+        minJobIntervalMs: 30000,
+      });
+
+      try {
+        worker.start();
+
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(processJob)
+          .toHaveBeenCalledTimes(1);
+
+        await vi.advanceTimersByTimeAsync(29999);
+
+        expect(processJob)
+          .toHaveBeenCalledTimes(1);
+
+        await vi.advanceTimersByTimeAsync(1);
+
+        expect(processJob)
+          .toHaveBeenCalledTimes(2);
+      } finally {
+        await worker.stop();
+      }
+    }
+  );
+
 });
