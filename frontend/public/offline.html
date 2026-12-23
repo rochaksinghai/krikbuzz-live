@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c28">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/offline-scorecard.css">
+  <title>Krikbuzz Live - Offline Scorecard</title>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="/icons/icon-192.png"
+        alt="" width="48" height="48">
+      <strong>Krikbuzz Live</strong>
+      <span class="offline">SAVED SCORECARD</span>
+    </header>
+
+    <section class="notice" role="status">
+      You are viewing saved match data.
+      Scores cannot update without a live connection.
+    </section>
+
+    <section id="scorecard" hidden>
+      <p id="title" class="muted"></p>
+
+      <h1 id="team"></h1>
+
+      <p id="score" class="score"></p>
+
+      <div class="metrics">
+        <div>
+          <span>Overs</span>
+          <strong id="overs"></strong>
+        </div>
+        <div>
+          <span>Run rate</span>
+          <strong id="run-rate"></strong>
+        </div>
+        <div>
+          <span>Delivery</span>
+          <strong id="sequence"></strong>
+        </div>
+      </div>
+
+      <p id="target"></p>
+      <p id="opponent" class="muted"></p>
+      <p id="snapshot-time" class="muted"></p>
+      <p id="cycle" class="muted"></p>
+    </section>
+
+    <section id="empty" hidden>
+      <h1>No saved scorecard yet</h1>
+      <p>Open the live match once while connected.</p>
+    </section>
+
+    <a class="action" href="/">
+      Return to live match
+    </a>
+
+    <footer>
+      Simulated cricket match. Not a real-world score.
+    </footer>
+  </main>
+
+  <script src="/offline-scorecard.js" defer></script>
+</body>
+</html>

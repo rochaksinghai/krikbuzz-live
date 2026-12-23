@@ -1186,3 +1186,13 @@ a:focus-visible {
     padding-left: 20px;
   }
 }
+
+.offline-link {
+  color: #ffe0aa;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.connection.offline {
+  color: #f0c778;
+}

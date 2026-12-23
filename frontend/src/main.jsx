@@ -12,3 +12,18 @@ createRoot(
     <App />
   </React.StrictMode>
 );
+
+
+if (
+  import.meta.env.PROD &&
+  'serviceWorker' in navigator
+) {
+  navigator.serviceWorker
+    .register('/sw.js', { scope: '/' })
+    .catch((error) => {
+      console.warn(
+        'Offline support registration failed:',
+        error.message
+      );
+    });
+}

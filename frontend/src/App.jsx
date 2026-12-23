@@ -1,4 +1,8 @@
 import React from 'react';
+
+import {
+  saveOfflineSnapshot,
+} from './offlineSnapshot.js';
 import FanPanel from './FanPanel.jsx';
 import MatchQAPanel from './MatchQAPanel.jsx';
 import InningsSummaryPanel from './InningsSummaryPanel.jsx';
@@ -94,6 +98,7 @@ function ConnectionStatus({
     connecting: 'Connecting',
     connected: 'Live connected',
     reconnecting: 'Reconnecting',
+    offline: 'Offline',
   };
 
   return (
@@ -432,6 +437,42 @@ export default function App() {
     reload,
   } = useLiveMatch('demo');
 
+  const [offline, setOffline] = React.useState(
+    () => !navigator.onLine
+  );
+
+  React.useEffect(() => {
+    saveOfflineSnapshot(match, balls);
+  }, [match, balls]);
+
+  React.useEffect(() => {
+    function updateConnection() {
+      setOffline(!navigator.onLine);
+    }
+
+    window.addEventListener(
+      'online',
+      updateConnection
+    );
+
+    window.addEventListener(
+      'offline',
+      updateConnection
+    );
+
+    return () => {
+      window.removeEventListener(
+        'online',
+        updateConnection
+      );
+
+      window.removeEventListener(
+        'offline',
+        updateConnection
+      );
+    };
+  }, []);
+
   return (
     <>
       <header className="site-header">
@@ -445,12 +486,26 @@ export default function App() {
           </a>
 
           <ConnectionStatus
-            status={status}
+            status={offline ? 'offline' : status}
           />
         </div>
       </header>
 
       <main className="page">
+        {offline && (
+          <div className="error-banner" role="status">
+            <span>
+              Offline. Scores are not updating.
+            </span>
+
+            <a
+              className="offline-link"
+              href="/offline.html"
+            >
+              Open saved scorecard
+            </a>
+          </div>
+        )}
         {error && (
           <div
             className="error-banner"

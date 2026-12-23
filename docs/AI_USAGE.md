@@ -577,3 +577,19 @@ ChatGPT assisted with:
 - The API exposes the latest four summaries.
 - The frontend displays the latest two summaries.
 - Public cloud deployment and sustained availability remain pending.
+
+## Phase 17 - Offline PWA Scorecard
+
+- Added a web app manifest and original application icons.
+- Implemented service worker offline navigation fallback.
+- Persisted the latest public scorecard in browser storage.
+- Prevented older snapshots from overwriting newer scores.
+- Excluded authentication data and private API responses from offline caching.
+- Added explicit saved-score and offline indicators.
+- Passed eight automated snapshot tests.
+- Passed production frontend build.
+- Verified the service worker in Chrome DevTools.
+- Verified offline scorecard rendering at a 453 x 642 mobile viewport.
+- Recorded zero network bytes transferred during the offline test.
+
+Limitations: Requires an initial connected visit. Public HTTPS verification and installed-app launch testing remain pending.
