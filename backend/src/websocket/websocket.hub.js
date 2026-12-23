@@ -122,6 +122,8 @@ export function attachWebSocketHub(
 
     events = simulatorEvents,
 
+    remoteEvents = null,
+
     onError = (error) => {
       console.error(
         '[WebSocket]',
@@ -611,6 +613,21 @@ export function attachWebSocketHub(
     onCommittedChat
   );
 
+  remoteEvents?.on(
+    'ball',
+    onCommittedBall
+  );
+
+  remoteEvents?.on(
+    'chat',
+    onCommittedChat
+  );
+
+  remoteEvents?.on(
+    'commentary',
+    onCommittedChat
+  );
+
   wss.on('error', onError);
 
   // Polling is a recovery path for missed notifications.
@@ -672,6 +689,21 @@ export function attachWebSocketHub(
     clearInterval(pollingTimer);
 
     clearInterval(heartbeatTimer);
+
+    remoteEvents?.off(
+      'ball',
+      onCommittedBall
+    );
+
+    remoteEvents?.off(
+      'chat',
+      onCommittedChat
+    );
+
+    remoteEvents?.off(
+      'commentary',
+      onCommittedChat
+    );
 
     chatEvents.off('chat', onCommittedChat);
 

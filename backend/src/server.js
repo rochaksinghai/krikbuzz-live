@@ -33,7 +33,18 @@ import {
   publishCommentary,
 } from './ai/commentary.events.js';
 
+import {
+  createRedisBridge,
+} from './redis/redis.bridge.js';
+
 const server = createServer(app);
+
+const redisBridge = env.REDIS_URL
+  ? createRedisBridge({
+      url: env.REDIS_URL,
+      channel: env.REDIS_CHANNEL,
+    })
+  : null;
 
 const commentaryWorker = createCommentaryWorker({
   matchId: env.DEMO_MATCH_ID,
@@ -42,7 +53,9 @@ const commentaryWorker = createCommentaryWorker({
 });
 
 const websocketHub =
-  attachWebSocketHub(server);
+  attachWebSocketHub(server, {
+    remoteEvents: redisBridge?.remoteEvents,
+  });
 
 let shuttingDown = false;
 
@@ -123,6 +136,18 @@ async function startServer() {
     );
   }
 
+  if (redisBridge) {
+    await redisBridge.start();
+
+    console.log(
+      '[Redis] Distributed event bridge connected'
+    );
+  } else {
+    console.log(
+      '[Redis] Distributed event bridge disabled'
+    );
+  }
+
   server.listen(
     env.PORT,
     '0.0.0.0',
@@ -144,7 +169,21 @@ async function startServer() {
       );
 
       if (env.NODE_ENV !== 'test') {
-        scheduler.start();
+        if (env.SIMULATOR_ENABLED) {
+          scheduler.start();
+
+          console.log(
+            `Simulator started for match: ${env.DEMO_MATCH_ID}`
+          );
+
+          console.log(
+            `Ball interval: ${env.BALL_INTERVAL_MS}ms`
+          );
+        } else {
+          console.log(
+            '[Simulator] Disabled on this instance'
+          );
+        }
 
         if (
           env.AI_COMMENTARY_ENABLED &&
@@ -161,13 +200,7 @@ async function startServer() {
           );
         }
 
-        console.log(
-          `Simulator started for match: ${env.DEMO_MATCH_ID}`
-        );
 
-        console.log(
-          `Ball interval: ${env.BALL_INTERVAL_MS}ms`
-        );
       }
     }
   );
@@ -219,6 +252,8 @@ async function shutdown(
         }
       );
     }
+
+    redisBridge?.close();
 
     await closePool();
 

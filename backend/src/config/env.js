@@ -18,6 +18,35 @@ dotenv.config({
 });
 
 const envSchema = z.object({
+  REDIS_URL: z
+    .string()
+    .trim()
+    .default('')
+    .refine((value) => {
+      if (!value) return true;
+
+      try {
+        const url = new URL(value);
+
+        return (
+          ['redis:', 'rediss:'].includes(url.protocol) &&
+          Boolean(url.hostname)
+        );
+      } catch {
+        return false;
+      }
+    }, 'Invalid Redis URL'),
+
+  REDIS_CHANNEL: z
+    .string()
+    .regex(/^[a-zA-Z0-9:_-]{1,120}$/)
+    .default('krikbuzz:match-events:v1'),
+
+  SIMULATOR_ENABLED: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
+
   AI_QA_ENABLED: z
     .enum(['true', 'false'])
     .default('false')

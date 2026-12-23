@@ -403,3 +403,47 @@ ChatGPT assisted with:
 - Live Gemini authentication and classification remain unverified.
 - AI Q&A is disabled by default.
 - Production rate limiting and automated browser tests remain pending.
+
+## Phase 11 - Distributed Redis Pub/Sub and Multi-Instance WebSockets
+
+### AI assistance
+
+- Redis Pub/Sub bridge implementation.
+- Redis environment configuration and validation.
+- Distributed ball, chat and commentary notifications.
+- Bounded event deduplication.
+- Self-delivery and feedback loop prevention.
+- Redis-aware WebSocket integration.
+- Configurable simulator ownership.
+- Redis startup and graceful shutdown integration.
+- Standalone Redis smoke verification.
+- Multi-instance WebSocket verification.
+
+### Local verification
+
+- Redis 8.0.5 installed through WSL2 Ubuntu.
+- Redis connectivity verified from Windows.
+- Node Redis client 5.12.5 integrated.
+- All 302 automated tests passed across 21 test suites.
+- Two independent backend instances verified on ports 5000 and 5001.
+- 50 concurrent WebSocket clients distributed equally across both instances.
+- 150 ordered ball deliveries verified without duplicates.
+- Redis notifications independently observed for all three deliveries.
+- Cross-process chat and commentary delivery verified.
+- Match-specific WebSocket isolation verified.
+- Duplicate Redis chat notifications suppressed.
+- No distributed feedback loops or dropped events observed.
+- Backend npm audit reported zero known vulnerabilities.
+- Existing single-instance 50-client ball delivery test recorded a maximum latency of 37 ms.
+
+### Implementation decisions and limitations
+
+- PostgreSQL remains the authoritative data store.
+- Redis distributes real-time notifications between backend instances.
+- Redis Pub/Sub does not provide durable message replay.
+- PostgreSQL polling remains a ball notification recovery mechanism.
+- Redis is optional when REDIS_URL is empty.
+- Only one backend instance should run the simulator for the demo deployment.
+- Distributed chat and commentary verification used isolated test fixtures.
+- Live Gemini authentication and moderation remain unverified.
+- Distributed production load testing remains pending.
