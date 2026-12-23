@@ -1,11 +1,24 @@
 import express from 'express';
+
 import cors from 'cors';
+
 import helmet from 'helmet';
 
-import { env } from './config/env.js';
+import {
+  env,
+} from './config/env.js';
 
-import healthRoutes from './routes/health.routes.js';
-import authRoutes from './routes/auth.routes.js';
+import healthRoutes
+  from './routes/health.routes.js';
+
+import authRoutes
+  from './routes/auth.routes.js';
+
+import matchRoutes
+  from './routes/match.routes.js';
+
+import simulatorRoutes
+  from './routes/simulator.routes.js';
 
 import {
   notFoundHandler,
@@ -21,7 +34,13 @@ app.use(helmet());
 app.use(
   cors({
     origin: env.CORS_ORIGIN,
-    methods: ['GET', 'POST', 'OPTIONS'],
+
+    methods: [
+      'GET',
+      'POST',
+      'OPTIONS',
+    ],
+
     allowedHeaders: [
       'Content-Type',
       'Authorization',
@@ -35,12 +54,28 @@ app.use(
   })
 );
 
-// API routes
-app.use('/api', healthRoutes);
-app.use('/api/auth', authRoutes);
+app.use(
+  '/api',
+  healthRoutes
+);
 
-// Centralized error handling
+app.use(
+  '/api/auth',
+  authRoutes
+);
+
+app.use(
+  '/api/matches',
+  matchRoutes
+);
+
+app.use(
+  '/api/matches',
+  simulatorRoutes
+);
+
 app.use(notFoundHandler);
+
 app.use(errorHandler);
 
 export default app;

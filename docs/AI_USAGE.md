@@ -100,3 +100,59 @@ Known limitations:
 - Production reverse proxy configuration is pending
 - Actual simulator endpoint authorization is pending
 - Production administrator credentials are not configured
+
+## Phase 4 - Persistent Cricket Simulator
+
+### AI assistance
+
+ChatGPT assisted with:
+
+- Weighted cricket delivery generation.
+- Cricket scoring and strike rotation rules.
+- PostgreSQL simulation state migrations.
+- Transactional ball persistence.
+- Concurrent simulation request serialization.
+- Persistent free-hit handling.
+- Innings transitions and continuous match cycles.
+- Durable AI commentary and summary job creation.
+- Automatic simulator scheduling.
+- Match listing and ball history REST APIs.
+- Admin-only manual simulation.
+- Unit, integration and API contract tests.
+- HTTP server lifecycle and graceful shutdown.
+
+### Local verification performed
+
+- 128 automated tests passed across 10 test suites.
+- Development and test database migrations applied.
+- npm audit reported zero known vulnerabilities.
+- Production dependency audit reported zero known vulnerabilities.
+- Automatic generation produced 6 deliveries in 15 seconds.
+- A 30-second timing sample contained 12 deliveries.
+- Average measured delivery interval: 2556.82 ms.
+- Minimum measured delivery interval: 2519 ms.
+- Maximum measured delivery interval: 2579 ms.
+- All 11 measured intervals were below 3000 ms.
+- Database snapshot contained 99 unique sequential deliveries.
+- Health, match listing, scoreboard and ball history APIs verified.
+- Durable commentary jobs verified in PostgreSQL.
+
+### Known limitations
+
+- WebSocket delivery and reconnect replay are not yet implemented.
+- Prediction settlement is not yet integrated.
+- AI commentary jobs are queued but not processed.
+- Redis-based cross-instance broadcasting is pending.
+- Local timing measurements do not establish production guarantees.
+- Ball history currently returns all records after the cursor.
+- A dedicated mid-transaction database failure test remains pending.
+
+### Restart persistence verification
+
+- Nodemon restart successfully completed.
+- Sequence continued from 369 to 370 across the restart.
+- API verification recovered 57 consecutive deliveries.
+- Sequence advanced from 343 to 400 during the observation window.
+- No missing or duplicate sequences were observed.
+- Live simulation continued into cycle 2, innings 2.
+- All 128 regression tests passed.
