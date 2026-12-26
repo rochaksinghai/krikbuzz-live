@@ -739,3 +739,37 @@ Remaining limitations:
 - Gemini model-generated commentary is quota-constrained.
 - Actual device notification display is unconfirmed.
 - Audible answer playback is unconfirmed.
+
+
+## Phase 35 - Quota-Aware Compact Commentary
+
+Date: 26 December 2026.
+
+AI assistance was used to implement compact structured
+Gemini responses, grounded style selection, atomic
+commentary enrichment, Redis source preservation and
+automated regression tests.
+
+Verified local results:
+
+- Backend: 449 tests passed across 31 suites.
+- Frontend: 35 previously verified tests.
+- Combined: 484 passed tests.
+- Compact commentary unit tests: 16 passed.
+- Redis commentary source unit tests: 6 passed.
+- Commentary worker integration tests: 41 passed.
+- Local WebSocket test: 50 concurrent clients.
+- All 150 expected local deliveries received.
+- Maximum observed local latency: 18 ms.
+- Atomic enrichment and concurrent write protection tested.
+- Compact batch capacity of 216 verified with a mock provider.
+
+Real-provider verification:
+
+- A real Gemini request returned HTTP 429.
+- Provider cooldown was inspected without another request.
+- The optional compact worker remains disabled by default.
+- Real-provider compact batch verification remains pending.
+
+Historical production benchmark measurements are retained
+without presenting local results as cloud measurements.

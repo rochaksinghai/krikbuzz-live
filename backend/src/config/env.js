@@ -76,6 +76,11 @@ const envSchema = z.object({
     .max(300000)
     .default(30000),
 
+  AI_COMPACT_COMMENTARY_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+
   AI_COMMENTARY_ENABLED: z
     .enum(['true', 'false'])
     .default('false')

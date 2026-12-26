@@ -26,6 +26,8 @@ export async function processNextCommentaryBatch({
   batchSize = MAX_COMMENTARY_BATCH_SIZE,
 
   generate = generateCommentaryBatch,
+
+  useProvider = true,
 } = {}) {
   const jobs = await claimCommentaryJobs(
     matchId,
@@ -63,19 +65,22 @@ export async function processNextCommentaryBatch({
 
     let generated;
 
-    let source = 'gemini';
+    let source = 'match-data';
 
-    try {
-      generated = await generate(balls);
-
-    } catch (error) {
-      if (error?.status !== 503) {
-        throw error;
-      }
-
-      source = 'match-data';
-
+    if (!useProvider) {
       generated = fallbackCommentaryBatch(balls);
+    } else {
+      try {
+        generated = await generate(balls);
+        source = 'gemini';
+
+      } catch (error) {
+        if (error?.status !== 503) {
+          throw error;
+        }
+
+        generated = fallbackCommentaryBatch(balls);
+      }
     }
 
     if (

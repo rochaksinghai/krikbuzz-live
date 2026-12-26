@@ -53,6 +53,10 @@ import {
   completeCommentaryBatch,
 } from '../../src/ai/commentary.repository.js';
 
+import {
+  processNextCommentaryEnrichment,
+} from '../../src/ai/commentary.enrichment.js';
+
 function batchFixture(balls) {
   return balls.map((ball) => ({
     ballId: ball.id,
@@ -350,6 +354,175 @@ describe('Database-backed commentary worker', () => {
 
     throw error;
   }
+
+  it('stores grounded commentary without contacting the provider', async () => {
+    await addBall();
+
+    const generate = vi.fn(batchFixture);
+
+    const result = await processNextCommentaryBatch({
+      matchId,
+      useProvider: false,
+      generate,
+    });
+
+    expect(generate).not.toHaveBeenCalled();
+
+    expect(result.status).toBe('completed');
+
+    expect(result.events[0].commentarySource)
+      .toBe('match-data');
+  });
+
+  it('upgrades completed fallback commentary atomically', async () => {
+    await addBall();
+    await addBall();
+
+    await processNextCommentaryBatch({
+      matchId,
+      useProvider: false,
+    });
+
+    const generate = vi.fn(batchFixture);
+
+    const result = await processNextCommentaryEnrichment({
+      matchId,
+      generate,
+    });
+
+    expect(result.status).toBe('completed');
+
+    expect(result.updatedCount).toBe(2);
+
+    expect(generate).toHaveBeenCalledTimes(1);
+
+    const history = await getMatchBalls(matchId, 0);
+
+    for (const ball of history) {
+      expect(ball.commentarySource).toBe('gemini');
+
+      const job = await getJob(ball.id);
+
+      expect(job.status).toBe('completed');
+      expect(job.result).toBe(ball.commentary);
+    }
+
+    await expect(
+      processNextCommentaryEnrichment({
+        matchId,
+        generate,
+      })
+    ).resolves.toBeNull();
+
+    expect(generate).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves existing commentary during provider failure', async () => {
+    await addBall();
+
+    await processNextCommentaryBatch({
+      matchId,
+      useProvider: false,
+    });
+
+    const before = await getMatchBalls(matchId, 0);
+
+    const result = await processNextCommentaryEnrichment({
+      matchId,
+      generate: unavailableProvider,
+    });
+
+    expect(result.status).toBe('unavailable');
+
+    expect(result.updatedCount).toBe(0);
+
+    expect(await getMatchBalls(matchId, 0))
+      .toEqual(before);
+  });
+
+  it('rejects ungrounded enrichment without modifying stored facts', async () => {
+    await addBall();
+
+    await processNextCommentaryBatch({
+      matchId,
+      useProvider: false,
+    });
+
+    const before = await getMatchBalls(matchId, 0);
+
+    await expect(
+      processNextCommentaryEnrichment({
+        matchId,
+
+        generate: async balls => [{
+          ballId: balls[0].id,
+          seq: balls[0].seq,
+          commentary: 'Invented score 999/0',
+        }],
+      })
+    ).rejects.toThrow('Ungrounded compact commentary');
+
+    expect(await getMatchBalls(matchId, 0))
+      .toEqual(before);
+  });
+
+  it('does not replace already Gemini-selected commentary', async () => {
+    await addBall();
+
+    await processNextCommentaryBatch({
+      matchId,
+      generate: batchFixture,
+    });
+
+    const generate = vi.fn(batchFixture);
+
+    await expect(
+      processNextCommentaryEnrichment({
+        matchId,
+        generate,
+      })
+    ).resolves.toBeNull();
+
+    expect(generate).not.toHaveBeenCalled();
+  });
+
+  it('prevents duplicate concurrent enrichment writes', async () => {
+    await addBall();
+    await addBall();
+
+    await processNextCommentaryBatch({
+      matchId,
+      useProvider: false,
+    });
+
+    const results = await Promise.all([
+      processNextCommentaryEnrichment({
+        matchId,
+        generate: batchFixture,
+      }),
+
+      processNextCommentaryEnrichment({
+        matchId,
+        generate: batchFixture,
+      }),
+    ]);
+
+    const updated = results.reduce(
+      (sum, result) =>
+        sum + (result?.updatedCount ?? 0),
+      0
+    );
+
+    expect(updated).toBe(2);
+
+    const history = await getMatchBalls(matchId, 0);
+
+    expect(
+      history.every(ball =>
+        ball.commentarySource === 'gemini'
+      )
+    ).toBe(true);
+  });
 
   it('persists grounded single-ball fallback when Gemini is unavailable', async () => {
     const ball = await addBall();

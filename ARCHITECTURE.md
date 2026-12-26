@@ -96,7 +96,41 @@ AI never determines the simulation outcome.
 Gemini selects validated commentary options derived from
 recorded deliveries, rather than inventing scores or players.
 
-Commentary generation processes batches of up to 24 deliveries.
+Default commentary generation processes batches of up to
+24 deliveries.
+
+An optional compact enrichment pipeline separates
+grounded commentary availability from AI style selection.
+
+    Recorded ball facts
+           |
+           v
+    Grounded fallback commentary
+           |
+           v
+    Optional compact Gemini batch
+           |
+           v
+    Strict choice and identity validation
+           |
+           v
+    Atomic PostgreSQL enrichment
+
+The optional worker selects up to 216 recent fallback
+deliveries and runs with a minimum 480-second job interval.
+
+Provider failures do not remove existing commentary.
+Already enriched deliveries are not overwritten.
+
+Clients retrieve persisted commentary updates through
+the existing commentary recovery mechanism instead of
+receiving a burst of hundreds of additional socket events.
+
+Redis preserves recognized commentary source metadata
+and distinguishes events with different sources.
+
+Compact mode remains disabled by default until real
+provider verification succeeds.
 
 Match questions are answered using bounded, database-grounded
 facts and the corresponding match sequence.

@@ -154,10 +154,16 @@ export function normalizeRedisEvent(event) {
     seq: event.seq,
 
     commentary: event.commentary,
+
+    ...(
+      ['gemini', 'match-data'].includes(event.commentarySource)
+        ? { commentarySource: event.commentarySource }
+        : {}
+    ),
   };
 }
 
-function eventKey(event) {
+export function eventKey(event) {
   if (event.type === 'ball') {
     return (
       `ball:${event.matchId}:${event.seq}`
@@ -171,7 +177,8 @@ function eventKey(event) {
   }
 
   return (
-    `commentary:${event.matchId}:${event.ballId}`
+    `commentary:${event.matchId}:${event.ballId}:` +
+    (event.commentarySource ?? 'legacy')
   );
 }
 

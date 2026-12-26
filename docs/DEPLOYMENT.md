@@ -40,6 +40,7 @@ Configure credentials through the hosting dashboard.
 - AI_COMMENTARY_ENABLED=true
 - AI_QA_ENABLED=true
 - AI_COMMENTARY_INTERVAL_MS=30000
+- AI_COMPACT_COMMENTARY_ENABLED=false
 - PUSH_ENABLED=true
 - VAPID_SUBJECT
 - VAPID_PUBLIC_KEY
@@ -129,3 +130,20 @@ playback remain unconfirmed.
 
 Free-tier hosting does not guarantee uninterrupted
 availability throughout the assessment period.
+
+
+## Optional Compact Commentary Enrichment
+
+Keep AI_COMPACT_COMMENTARY_ENABLED=false for the verified
+default deployment.
+
+Enable the optional mode on the primary service only
+after real Gemini batch verification succeeds.
+
+Keep the secondary gateway background workers disabled.
+
+A quota failure must not interrupt score delivery or
+remove recorded fallback commentary.
+
+The compact worker uses the existing persistent quota
+controls. It does not bypass provider limits.

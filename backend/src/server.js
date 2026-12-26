@@ -34,6 +34,10 @@ import {
 } from './ai/commentary.batch.worker.js';
 
 import {
+  processNextCommentaryEnrichment,
+} from './ai/commentary.enrichment.js';
+
+import {
   publishCommentary,
 } from './ai/commentary.events.js';
 
@@ -72,11 +76,25 @@ const redisBridge = env.REDIS_URL
 const commentaryWorker = createCommentaryWorker({
   matchId: env.DEMO_MATCH_ID,
 
-  processJob: processNextCommentaryBatch,
+  processJob: (options) => processNextCommentaryBatch({
+    ...options,
+
+    useProvider: !env.AI_COMPACT_COMMENTARY_ENABLED,
+  }),
 
   minJobIntervalMs: env.AI_COMMENTARY_INTERVAL_MS,
 
   onCommentary: publishCommentary,
+});
+
+const commentaryEnrichmentWorker = createCommentaryWorker({
+  matchId: env.DEMO_MATCH_ID,
+
+  processJob: processNextCommentaryEnrichment,
+
+  minJobIntervalMs: 480000,
+
+  idlePollIntervalMs: 30000,
 });
 
 const inningsSummaryWorker = createCommentaryWorker({
@@ -235,6 +253,14 @@ async function startServer() {
         ) {
           commentaryWorker.start();
 
+          if (env.AI_COMPACT_COMMENTARY_ENABLED) {
+            commentaryEnrichmentWorker.start();
+
+            console.log(
+              '[AI] Compact commentary enrichment worker started'
+            );
+          }
+
           inningsSummaryWorker.start();
 
           console.log(
@@ -285,6 +311,8 @@ async function shutdown(
       scheduler.stop(),
 
       commentaryWorker.stop(),
+
+      commentaryEnrichmentWorker.stop(),
 
       inningsSummaryWorker.stop(),
 

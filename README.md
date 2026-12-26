@@ -84,9 +84,9 @@ Verification date: 26 December 2026.
 
 | Test Suite | Result |
 |---|---:|
-| Backend | 421 passed across 29 suites |
+| Backend | 449 passed across 31 suites |
 | Frontend | 35 passed |
-| Combined | 456 passed |
+| Combined | 484 passed |
 | Production frontend build | Passed |
 | Backend dependency audit | 0 reported vulnerabilities |
 | Frontend dependency audit | 0 reported vulnerabilities |
@@ -142,6 +142,25 @@ with identical message IDs, verifying Redis Pub/Sub.
 
 The primary runs the simulator and background workers.
 The secondary is a dedicated verification gateway.
+
+### Quota-Aware AI Commentary
+
+- Default commentary batches support up to 24 deliveries.
+- Optional compact AI enrichment supports up to 216
+  deliveries per provider request.
+- The model selects from database-grounded commentary
+  options instead of inventing cricket facts.
+- Validated selections are persisted atomically.
+- Existing grounded fallback commentary remains available
+  when the provider is unavailable.
+- Redis preserves the recognized commentary source.
+- Compact enrichment is disabled by default pending
+  successful real-provider verification.
+
+The 216-delivery capacity was verified with a mocked
+provider. A real Gemini request encountered HTTP 429
+because of provider quota exhaustion. Sustained production
+compact-mode throughput remains unverified.
 
 ### AI and Bonus Verification
 
