@@ -277,7 +277,7 @@ export default function ChatPanel({
   }
 
   return (
-    <div className="fan-section chat-panel">
+    <div className="fan-section chat-panel" id="chat">
 
       <div className="section-heading">
         <h3>Live match chat</h3>
