@@ -668,7 +668,7 @@ export default function FanPanel({
 
       {isFan && (
         <PushPanel
-          key={`${matchId}:${session.user.id}`}
+          key={`push:${matchId}:${session.user.id}`}
           matchId={matchId}
           token={token}
         />
@@ -793,7 +793,7 @@ export default function FanPanel({
       />
 
       <ChatPanel
-        key={`${matchId}:${session?.user?.id || 'guest'}`}
+        key={`chat:${matchId}:${session?.user?.id || 'guest'}`}
         matchId={matchId}
         session={session}
         connectionStatus={connectionStatus}
