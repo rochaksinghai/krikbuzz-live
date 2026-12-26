@@ -1,5 +1,5 @@
 const CACHE_NAME =
-  'krikbuzz-offline-shell-v2';
+  'krikbuzz-offline-shell-v3';
 
 const OFFLINE_ASSETS = [
   '/offline.html',

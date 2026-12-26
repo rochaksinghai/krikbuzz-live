@@ -54,6 +54,26 @@ describe('Match Q&A API', () => {
     ).toBe(true);
   });
 
+  it.each([
+    'कौन सी टीमें खेल रही हैं?',
+    'kaun si teams khel rahi hain?',
+  ])('answers multilingual public questions: %s', async (question) => {
+    const response = await request(app)
+      .post('/api/matches/demo/ask')
+      .send({ question });
+
+    expect(response.status).toBe(200);
+
+    expect(response.body).toMatchObject({
+      supported: true,
+      answerKey: 'teams',
+      source: 'match-data',
+    });
+
+    expect(response.body.answer)
+      .toContain('India and Australia');
+  });
+
   it('refuses unsupported future predictions', async () => {
     const response = await request(app)
       .post('/api/matches/demo/qa')

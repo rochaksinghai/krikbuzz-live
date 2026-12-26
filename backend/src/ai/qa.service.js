@@ -182,16 +182,91 @@ export function buildAnswerFacts(
   return facts;
 }
 
+const MULTILINGUAL_QUESTIONS = new Map(
+  [
+    ['अभी स्कोर कितना है', 'score'],
+    ['स्कोर कितना है', 'score'],
+    ['वर्तमान स्कोर क्या है', 'score'],
+    ['अभी का स्कोर बताओ', 'score'],
+    ['abhi score kitna hai', 'score'],
+    ['score kitna hai', 'score'],
+    ['current score batao', 'score'],
+
+    ['कितने रन बने हैं', 'runs'],
+    ['kitne run bane hain', 'runs'],
+
+    ['कितने विकेट गिरे हैं', 'wickets'],
+    ['kitne wicket gire hain', 'wickets'],
+
+    ['कितने ओवर हुए हैं', 'overs'],
+    ['kitne over hue hain', 'overs'],
+
+    ['रन रेट क्या है', 'run_rate'],
+    ['रन रेट कितना है', 'run_rate'],
+    ['run rate kya hai', 'run_rate'],
+    ['run rate kitna hai', 'run_rate'],
+
+    ['जरूरी रन रेट कितना है', 'required_run_rate'],
+    ['required run rate kitna hai', 'required_run_rate'],
+
+    ['टारगेट कितना है', 'target'],
+    ['target kitna hai', 'target'],
+
+    ['जीतने के लिए कितने रन चाहिए', 'runs_needed'],
+    ['कितने रन चाहिए', 'runs_needed'],
+    ['kitne run chahiye', 'runs_needed'],
+
+    ['कितनी गेंदें बाकी हैं', 'balls_remaining'],
+    ['kitni balls baki hain', 'balls_remaining'],
+
+    ['स्ट्राइक पर कौन है', 'striker'],
+    ['strike par kaun hai', 'striker'],
+
+    ['गेंदबाजी कौन कर रहा है', 'bowler'],
+    ['bowling kaun kar raha hai', 'bowler'],
+
+    ['कौन बल्लेबाजी कर रहा है', 'batters'],
+    ['batting kaun kar raha hai', 'batters'],
+
+    ['कौन सी टीम बल्लेबाजी कर रही है', 'batting_team'],
+    ['कौन सी टीम गेंदबाजी कर रही है', 'bowling_team'],
+
+    ['कौन सी टीमें खेल रही हैं', 'teams'],
+    ['kaun si teams khel rahi hain', 'teams'],
+
+    ['सबसे ज्यादा रन किसने बनाए हैं', 'top_scorer'],
+    ['टॉप स्कोरर कौन है', 'top_scorer'],
+    ['top scorer kaun hai', 'top_scorer'],
+
+    ['पिछली गेंद पर क्या हुआ', 'last_ball'],
+    ['last ball par kya hua', 'last_ball'],
+
+    ['आखिरी विकेट किसका गिरा', 'last_wicket'],
+    ['last wicket kiska gira', 'last_wicket'],
+  ].map(([question, key]) => [
+    question.normalize('NFC'),
+    key,
+  ])
+);
+
 export function inferQuestionKey(question) {
   const normalized = question
+    .normalize('NFC')
     .trim()
     .toLowerCase()
-    .replace(/[.!?]+$/g, '')
+    .replace(/[.!?।॥]+$/u, '')
     .replaceAll('’', "'")
     .replace(/\bwhat's\b/g, 'what is')
     .replace(/\bwho's\b/g, 'who is')
     .replace(/\s+/g, ' ')
     .trim();
+
+  const multilingualKey =
+    MULTILINGUAL_QUESTIONS.get(normalized);
+
+  if (multilingualKey) {
+    return multilingualKey;
+  }
 
   const rules = [
     [
