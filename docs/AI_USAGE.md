@@ -684,9 +684,11 @@ Chat moderation fails closed during provider failure.
 Push provider acceptance does not establish actual
 device notification display.
 
-Production multi-instance Redis, audible answer
-playback and sustained hosting availability require
-additional confirmation.
+Production multi-instance Redis verification was
+subsequently completed.
+
+Audible answer playback and sustained hosting
+availability require additional confirmation.
 
 
 ## Final Frontend Reliability Corrections
@@ -707,3 +709,33 @@ Date: 26 December 2026.
 Actual operating-system notification display remains
 unconfirmed. Provider acceptance alone does not
 establish successful device display.
+
+
+## Final Distributed Cloud Verification
+
+Date: 26 December 2026.
+
+AI assistance was used for cloud configuration,
+distributed verification scripts and documentation.
+
+Observed results:
+
+- Application revision aa63476.
+- Both cloud instances connected to shared Redis.
+- Secondary simulator and background workers disabled.
+- Single-instance test: 500 of 500 deliveries.
+- Single-instance maximum latency upper bound: 141 ms.
+- Distributed test: 500 of 500 deliveries.
+- Zero missing or duplicate ball deliveries.
+- Primary maximum latency upper bound: 245 ms.
+- Secondary maximum latency upper bound: 138 ms.
+- Direct Redis chat event delivered once on each instance.
+- Identical chat message IDs verified.
+- Mobile tests passed at 320px and 390px.
+
+Remaining limitations:
+
+- Free hosting cannot guarantee continuous availability.
+- Gemini model-generated commentary is quota-constrained.
+- Actual device notification display is unconfirmed.
+- Audible answer playback is unconfirmed.

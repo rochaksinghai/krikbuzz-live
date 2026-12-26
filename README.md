@@ -92,7 +92,7 @@ Verification date: 26 December 2026.
 
 ### Public WebSocket Performance
 
-Benchmark application revision: abcbab2.
+Benchmark application revision: aa63476.
 
 | Metric | Result |
 |---|---:|
@@ -102,19 +102,45 @@ Benchmark application revision: abcbab2.
 | Received deliveries | 500 |
 | Missing deliveries | 0 |
 | Duplicate deliveries | 0 |
-| Average latency upper bound | 127.21 ms |
-| P95 latency upper bound | 152 ms |
-| Maximum latency upper bound | 211 ms |
+| Average latency upper bound | 129.95 ms |
+| P95 latency upper bound | 138 ms |
+| Maximum latency upper bound | 141 ms |
 | Required latency threshold | 1000 ms |
 | Reconnection recovery | 3 of 3 balls |
 | Ordered replay | Passed |
 | 300-ball batched replay | Passed |
 
 Latency uses conservative database clock calibration
-with 85 ms measurement uncertainty.
+with 89 ms measurement uncertainty.
 
 These are observed test results, not a guaranteed
 service-level agreement.
+
+### Distributed Cloud Verification
+
+| Metric | Primary | Secondary |
+|---|---:|---:|
+| Concurrent clients | 25 | 25 |
+| Expected deliveries | 250 | 250 |
+| Received deliveries | 250 | 250 |
+| Missing deliveries | 0 | 0 |
+| Duplicate deliveries | 0 | 0 |
+| Maximum latency upper bound | 245 ms | 138 ms |
+
+All 500 expected deliveries were received across two
+independent cloud instances.
+
+Measured sequences: 10571 through 10580.
+
+A chat message submitted to the primary API returned
+HTTP 201 and was received exactly once on each instance
+with identical message IDs, verifying Redis Pub/Sub.
+
+- Primary: https://krikbuzz-live-7wvj.onrender.com
+- Secondary: https://krikbuzz-live-gateway.onrender.com
+
+The primary runs the simulator and background workers.
+The secondary is a dedicated verification gateway.
 
 ### AI and Bonus Verification
 
@@ -127,13 +153,12 @@ service-level agreement.
 - Completed summaries contain three grounded highlights.
 - Public offline saved scorecard verified.
 - English and Hindi speech recognition verified.
-- Local cross-instance Redis distribution verified.
+- Local and public cloud Redis distribution verified.
 - Public wicket subscription activation verified.
 - Real push provider acceptance verified.
 
-Actual device notification display, audible answer
-playback and production multi-instance Redis distribution
-remain separate verification tasks.
+Actual device notification display and audible answer
+playback remain separate verification tasks.
 
 ### Frontend Reliability
 
@@ -141,6 +166,9 @@ remain separate verification tasks.
 - Verified exactly one wicket notification panel after deployment.
 - Added a regression test for distinct component keys.
 - Corrected prediction display encoding.
+- Verified zero horizontal page overflow at 320px and 390px.
+- Verified one notification panel in the signed-in
+  320px mobile viewport.
 
 ## Local Setup
 
@@ -283,8 +311,11 @@ the appropriate user role.
 - Grounded fallback commentary is explicitly source-labelled.
 - Hindi and Hinglish questions are supported; factual
   answers are currently rendered in English.
-- The deployed service uses a single backend instance.
-- Production multi-instance verification remains pending.
+- Public cloud scaling was verified across two instances.
+- The secondary gateway disables duplicate background workers.
+- The deployment uses separate service URLs rather than
+  one externally load-balanced gateway URL.
+- Both services remain subject to free hosting limits.
 - Continuous service availability depends on hosting
   and external provider limits.
 

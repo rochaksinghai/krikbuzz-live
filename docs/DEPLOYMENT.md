@@ -82,22 +82,50 @@ assessment period. No perpetual uptime guarantee is claimed.
 Public deployment verified on 26 December 2026.
 
 - URL: https://krikbuzz-live-7wvj.onrender.com
-- Application revision: abcbab2
+- Application revision: aa63476
 - Public health API: passed.
 - Premium responsive dashboard: deployed.
 - Live simulation progression: verified.
 - Public WebSocket delivery: 500 of 500 events.
-- Maximum latency upper bound: 211 ms.
+- Single-instance maximum latency upper bound: 141 ms.
 - Reconnection and historical replay: passed.
 - Real Gemini Q&A and moderation: verified.
 - Gemini and fallback summaries: verified.
 - Public offline scorecard: verified.
 
-The deployed service uses a single backend instance.
+## Distributed Cloud Deployment
 
-Actual notification display, audible answer playback
-and production multi-instance Redis verification
-remain separate tasks.
+- Primary: https://krikbuzz-live-7wvj.onrender.com
+- Gateway: https://krikbuzz-live-gateway.onrender.com
+- Region: Singapore.
+- Shared PostgreSQL and Render Key Value.
+- Both Redis event bridges connected.
+
+Configure REDIS_URL privately using the internal URL.
+Both instances must use the same REDIS_CHANNEL.
+
+Secondary environment configuration:
+
+    SIMULATOR_ENABLED=false
+    AI_COMMENTARY_ENABLED=false
+    AI_QA_ENABLED=false
+    PUSH_ENABLED=false
+
+Only the primary runs migrations and background workers.
+
+Public distributed verification:
+
+- 25 clients per instance.
+- 500 of 500 successful deliveries.
+- Zero missing or duplicate events.
+- Maximum latency upper bounds: 245 ms and 138 ms.
+- Direct cross-instance chat delivery verified.
+
+The primary remains the full-featured evaluator URL.
+The secondary is a distributed verification gateway.
+
+Actual device notification display and audible answer
+playback remain unconfirmed.
 
 Free-tier hosting does not guarantee uninterrupted
 availability throughout the assessment period.

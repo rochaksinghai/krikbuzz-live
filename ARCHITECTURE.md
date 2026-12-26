@@ -192,7 +192,24 @@ The application can run as one web service with PostgreSQL
 and optional Redis.
 
 A single-instance deployment does not require Redis.
-Distributed deployments require a shared event transport.
+Distributed deployments use Redis Pub/Sub.
+
+The verified cloud deployment consists of:
+
+    Primary API + Simulator ----> PostgreSQL
+             |
+             v
+        Redis Pub/Sub
+             |
+             v
+    Secondary WebSocket Gateway ----> PostgreSQL
+
+Both instances deliver events to their connected fans.
+
+Only the primary runs the simulator and background workers.
+PostgreSQL provides durable ball storage and replay.
+Redis distributes notifications between instances.
+Database polling provides missed-notification recovery.
 
 Public cloud capacity, reverse-proxy configuration,
 external provider availability and sustained uptime require
@@ -222,6 +239,20 @@ Proposed scaling strategy:
 These are proposed scaling improvements, not a claim
 that the current deployment supports 100,000 fans.
 
-Verified public capacity: 50 concurrent clients,
-500 successful deliveries, zero missing or duplicate
-events and maximum latency upper bound of 211 ms.
+Verified single-instance benchmark:
+
+- 50 concurrent clients.
+- 500 of 500 successful deliveries.
+- Maximum latency upper bound: 141 ms.
+
+Verified distributed benchmark:
+
+- 25 clients connected to each cloud instance.
+- 500 of 500 successful deliveries.
+- Zero missing or duplicate events.
+- Primary maximum latency upper bound: 245 ms.
+- Secondary maximum latency upper bound: 138 ms.
+- Identical chat message delivered once on each instance.
+
+These measurements are observed test results,
+not maximum capacity guarantees.
