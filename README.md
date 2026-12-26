@@ -44,6 +44,7 @@ Do not enter personal information into the shared account.
 ## Features
 
 - Continuous simulated T20 cricket matches.
+- Recorded over-by-over scoring analytics.
 - Real-time ball-by-ball WebSocket delivery.
 - Persistent sequence numbers and reconnect replay.
 - Fan authentication and administrator authorization.
@@ -84,8 +85,8 @@ Verification date: 26 December 2026.
 | Test Suite | Result |
 |---|---:|
 | Backend | 421 passed across 29 suites |
-| Frontend | 28 passed |
-| Combined | 449 passed |
+| Frontend | 35 passed |
+| Combined | 456 passed |
 | Production frontend build | Passed |
 | Backend dependency audit | 0 reported vulnerabilities |
 | Frontend dependency audit | 0 reported vulnerabilities |
@@ -246,7 +247,7 @@ Backend:
 
 Frontend, from the frontend directory:
 
-    node --test tests/offlineSnapshot.test.js tests/voiceUtils.test.js tests/push.test.js tests/matchView.test.js tests/fanPanelKeys.test.js
+    node --test tests/offlineSnapshot.test.js tests/voiceUtils.test.js tests/push.test.js tests/matchView.test.js tests/fanPanelKeys.test.js tests/overAnalytics.test.js
 
 ### Public WebSocket Regression
 

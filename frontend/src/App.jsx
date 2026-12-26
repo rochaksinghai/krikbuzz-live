@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 
 import { saveOfflineSnapshot } from './offlineSnapshot.js';
 import FanPanel from './FanPanel.jsx';
+import OverAnalytics from './OverAnalytics.jsx';
 import MatchQAPanel from './MatchQAPanel.jsx';
 import InningsSummaryPanel from './InningsSummaryPanel.jsx';
 
@@ -16,6 +17,7 @@ import {
 
 const NAVIGATION = [
   ['live', 'Live'],
+  ['analytics', 'Analytics'],
   ['commentary', 'Commentary'],
   ['highlights', 'Highlights'],
   ['ask-ai', 'Ask AI'],
@@ -544,6 +546,11 @@ export default function App() {
                 )}
               />
             </div>
+
+            <OverAnalytics
+              balls={balls}
+              inningsId={match.activeInnings?.id}
+            />
 
             <div className="dashboard-content">
               <div className="dashboard-column">

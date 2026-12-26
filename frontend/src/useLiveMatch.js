@@ -11,7 +11,7 @@ import {
 
 const MAX_VISIBLE_BALLS = 50;
 
-const INITIAL_HISTORY_SIZE = 24;
+const INITIAL_HISTORY_SIZE = 50;
 
 const MAX_RETRY_DELAY_MS = 10000;
 
