@@ -155,6 +155,13 @@ export async function processNextCommentaryBatch({
       }))
       .sort((a, b) => a.seq - b.seq);
 
+    if (source === 'gemini' && events.length > 0) {
+      console.info(
+        '[Gemini] Grounded commentary persisted:',
+        events.length
+      );
+    }
+
     return {
       status: events.length > 0
         ? 'completed'

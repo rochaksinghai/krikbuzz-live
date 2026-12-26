@@ -49,7 +49,8 @@ async function fetchWithRetry(
 
   return fetchImpl(
     endpoint,
-    options
+    options,
+    true
   );
 }
 
@@ -80,16 +81,24 @@ export async function generateGeminiJson({
     `/v1beta/models/${encodeURIComponent(model)}` +
     ':generateContent';
 
-  const guardedFetch = async (url, options) => {
+  const guardedFetch = async (url, options, retry = false) => {
     if (quota) {
       options.signal.throwIfAborted();
 
       const reservation = await quota.reserve({
         model,
         purpose,
+        ...(retry ? { retry: true } : {}),
       });
 
       if (!reservation.allowed) {
+        if (retry) {
+          console.warn(
+            '[Gemini] Retry denied:',
+            purpose,
+            reservation.reason
+          );
+        }
         throw new HttpError(
           503,
           'AI service temporarily unavailable'

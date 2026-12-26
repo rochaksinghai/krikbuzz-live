@@ -23,6 +23,7 @@ const PACE_SECONDS = Object.freeze({
 export async function reserveGeminiRequest({
   model,
   purpose,
+  retry = false,
 }) {
   if (
     typeof model !== 'string' ||
@@ -163,6 +164,7 @@ export async function reserveGeminiRequest({
     }
 
     if (
+      retry !== true &&
       PACE_SECONDS[purpose] > 0 &&
       usage.paced
     ) {

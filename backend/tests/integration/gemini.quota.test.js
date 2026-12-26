@@ -178,6 +178,70 @@ describe('Persistent Gemini quota management', () => {
       .toEqual({ allowed: true });
   });
 
+  it.each(['commentary', 'summary'])(
+    'allows a guarded retry without disabling %s pacing',
+    async (purpose) => {
+      expect(await reserve(purpose))
+        .toEqual({ allowed: true });
+
+      expect(await reserveGeminiRequest({
+        model,
+        purpose,
+        retry: true,
+      })).toEqual({ allowed: true });
+
+      expect(await reserve(purpose)).toEqual({
+        allowed: false,
+        reason: 'background-pacing',
+      });
+
+      const result = await query(
+        'SELECT COUNT(*)::int AS count FROM ai_provider_requests WHERE model = $1',
+        [model]
+      );
+
+      expect(result.rows[0].count).toBe(2);
+    }
+  );
+
+  it.each([
+    ['minute-budget', MINUTE_LIMIT, 'chat', 'commentary'],
+    ['purpose-budget', DAILY_LIMITS.summary, 'summary', 'summary'],
+    ['daily-budget', TOTAL_DAILY_LIMIT, 'commentary', 'summary'],
+  ])(
+    'enforces %s on retries',
+    async (reason, count, seedPurpose, purpose) => {
+      await seed(count, seedPurpose);
+
+      expect(await reserveGeminiRequest({
+        model,
+        purpose,
+        retry: true,
+      })).toEqual({
+        allowed: false,
+        reason,
+      });
+    }
+  );
+
+  it('enforces shared cooldown on retries', async () => {
+    await reserve('commentary');
+
+    await recordGemini429({
+      model,
+      response: new Response('{}', { status: 429 }),
+    });
+
+    expect(await reserveGeminiRequest({
+      model,
+      purpose: 'commentary',
+      retry: true,
+    })).toEqual({
+      allowed: false,
+      reason: 'provider-cooldown',
+    });
+  });
+
   it('paces background innings summaries', async () => {
     expect(await reserve('summary'))
       .toEqual({ allowed: true });

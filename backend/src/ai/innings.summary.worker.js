@@ -113,6 +113,12 @@ export async function processNextInningsSummary({
       };
     }
 
+    if (source === 'gemini') {
+      console.info(
+        '[Gemini] Grounded innings summary persisted'
+      );
+    }
+
     return {
       status: 'completed',
 

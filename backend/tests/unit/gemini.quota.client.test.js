@@ -101,6 +101,61 @@ describe('Gemini quota guarded client', () => {
       });
   });
 
+  it('recovers from a transient background provider failure', async () => {
+    const quota = {
+      reserve: vi.fn(async () => ({ allowed: true })),
+      record429: vi.fn(),
+    };
+
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(
+        new Response('{}', { status: 503 })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({
+          candidates: [{
+            finishReason: 'STOP',
+            content: {
+              parts: [{
+                text: '{"allowed":true}',
+              }],
+            },
+          }],
+        }), { status: 200 })
+      );
+
+    const result = await generateGeminiJson({
+      apiKey: 'test-only-key',
+      model: 'test-model',
+      purpose: 'commentary',
+      systemInstruction: 'Return structured JSON',
+      input: {},
+      schema: {
+        type: 'object',
+        properties: {
+          allowed: { type: 'boolean' },
+        },
+        required: ['allowed'],
+      },
+      quota,
+      fetchImpl,
+    });
+
+    expect(result.data.allowed).toBe(true);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+
+    expect(quota.reserve).toHaveBeenNthCalledWith(1, {
+      model: 'test-model',
+      purpose: 'commentary',
+    });
+
+    expect(quota.reserve).toHaveBeenNthCalledWith(2, {
+      model: 'test-model',
+      purpose: 'commentary',
+      retry: true,
+    });
+  });
+
   it('registers HTTP 429 without retrying', async () => {
     const quota = {
       reserve: vi.fn(async () => ({
