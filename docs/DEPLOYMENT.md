@@ -79,4 +79,25 @@ assessment period. No perpetual uptime guarantee is claimed.
 
 ## Status
 
-Public deployment verification pending.
+Public deployment verified on 26 December 2026.
+
+- URL: https://krikbuzz-live-7wvj.onrender.com
+- Application revision: abcbab2
+- Public health API: passed.
+- Premium responsive dashboard: deployed.
+- Live simulation progression: verified.
+- Public WebSocket delivery: 500 of 500 events.
+- Maximum latency upper bound: 211 ms.
+- Reconnection and historical replay: passed.
+- Real Gemini Q&A and moderation: verified.
+- Gemini and fallback summaries: verified.
+- Public offline scorecard: verified.
+
+The deployed service uses a single backend instance.
+
+Actual notification display, audible answer playback
+and production multi-instance Redis verification
+remain separate tasks.
+
+Free-tier hosting does not guarantee uninterrupted
+availability throughout the assessment period.

@@ -637,3 +637,53 @@ Limitations: Browser speech support and recognition services vary. Audio playbac
 - Provider acceptance is not proof of device display.
 - Browser and operating system notification policies apply.
 - Public HTTPS delivery remains pending verification.
+
+## Final Integration and Deployment Verification
+
+Date: 26 December 2026.
+
+### AI Assistance
+
+AI assistance was used for:
+
+- Deployment and health-check diagnosis.
+- WebSocket clock calibration.
+- Persistent Gemini quota management.
+- Database-grounded AI fallbacks.
+- Hindi and Hinglish question recognition.
+- Quota-guarded transient provider retries.
+- Responsive dashboard redesign and delivery analytics.
+- Automated regression tests and documentation.
+- Review of terminal output and browser screenshots.
+
+### Observed Verification Results
+
+- 421 backend automated tests passed across 29 suites.
+- 27 frontend automated tests passed.
+- Production frontend build passed.
+- Latest responsive dashboard deployed.
+- 50 public WebSocket clients received all 500 events.
+- Zero missing or duplicate deliveries.
+- Maximum latency upper bound: 211 ms.
+- Three missed balls recovered after reconnection.
+- Ordered 300-ball historical replay passed.
+- Real English, Hindi and Hinglish Q&A verified.
+- Normal chat approved and abusive chat refused.
+- Gemini and database fallback commentary verified.
+- Gemini and fallback innings summaries verified.
+- Public offline scorecard verified.
+
+### Remaining Limitations
+
+External AI generation remains quota-constrained.
+
+Grounded fallback results are explicitly source-labelled.
+
+Chat moderation fails closed during provider failure.
+
+Push provider acceptance does not establish actual
+device notification display.
+
+Production multi-instance Redis, audible answer
+playback and sustained hosting availability require
+additional confirmation.

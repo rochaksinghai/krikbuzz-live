@@ -3,6 +3,44 @@
 A mobile-first, real-time simulated cricket match centre
 with AI-powered insights and interactive fan engagement.
 
+## Live Demo
+
+- Website: https://krikbuzz-live-7wvj.onrender.com
+- Health API: https://krikbuzz-live-7wvj.onrender.com/api/health
+- Default match ID: demo
+
+### Evaluator Access
+
+Live scores, commentary, highlights and match questions
+are publicly accessible.
+
+Create a fan account using the Account section to test
+predictions, chat and notification subscriptions.
+
+Local administrators can be provisioned using:
+
+    npm run admin:create --prefix backend
+
+Configure ADMIN_NAME, ADMIN_EMAIL and ADMIN_PASSWORD
+privately as environment variables.
+
+No shared administrator credentials are published.
+
+### Demo Fan Login
+
+| Field | Value |
+|---|---|
+| Email | reviewer-434a3758f2f4@example.test |
+| Password | Demo!25f4cab6ca454c15b88e2fff5c930c3b |
+| Role | Fan |
+
+This is an intentionally public, shared evaluation account
+with no administrator privileges.
+
+Evaluators can also register their own fan account for
+independent predictions, chat and notification testing.
+Do not enter personal information into the shared account.
+
 ## Features
 
 - Continuous simulated T20 cricket matches.
@@ -37,80 +75,42 @@ not real-world live cricket scores.
 | Notifications | Web Push, VAPID |
 | Testing | Vitest, Supertest, Node Test Runner |
 
-## Local Verification
+## Verified Engineering Results
 
-- 361 backend automated tests passed across 25 suites.
-- 22 frontend automated tests passed.
-- 383 total automated tests passed.
-- 50-client local WebSocket test delivered 150 events,
-  with a maximum observed latency of 44 ms.
-- Live Gemini batch generated 24 grounded commentaries
-  in one generation call in approximately 4 seconds.
-- Real PostgreSQL verification of player statistics.
-- Offline scorecard verified in Chrome with network disabled.
-- Hindi voice recognition verified in Chrome.
-- Real Web Push provider accepted two wicket notification requests.
-- Production frontend build passed.
+Verification date: 26 December 2026.
+Application revision: abcbab2.
 
-Local performance measurements do not guarantee identical
-public cloud performance.
+### Automated Tests
 
-## Local Setup
+Create a root .env.test from .env.example.
 
-Requirements:
+Configure DATABASE_URL for the local krikbuzz_live_test
+database and set NODE_ENV=test, PUSH_ENABLED=false
+and disable external AI workers.
 
-- Node.js 20.19 or newer
-- npm
-- PostgreSQL 17
-- Gemini API key for AI-dependent features
+Run migrations against the isolated test database
+with NODE_ENV=test before executing the tests.
 
-Create separate development and test databases:
-
-- krikbuzz_live
-- krikbuzz_live_test
-
-Create a root .env using .env.example.
-Configure DATABASE_URL and a strong JWT_SECRET.
-
-Never commit environment files or API credentials.
-
-Install dependencies:
-
-    npm ci --prefix backend --include=dev
-    npm ci --prefix frontend --include=dev
-
-Run database migrations:
-
-    npm run db:migrate --prefix backend
-
-Build the frontend in production mode:
-
-    npm run build --prefix frontend -- --mode production
-
-Set NODE_ENV=production and configure CORS_ORIGIN
-to match the public application origin.
-
-Start the backend:
-
-    npm start --prefix backend
-
-The production server serves the React frontend,
-REST API and WebSocket endpoint from one origin.
-
-## Automated Tests
-
-Configure .env.test with the isolated local test database.
-
-The backend rejects unsafe database configurations
-when NODE_ENV=test.
+The backend rejects unsafe test database configurations.
 
 Backend:
 
-    npm test --prefix backend
+    npm test --prefix backend -- --maxWorkers=2
 
 Frontend, from the frontend directory:
 
-    node --test tests/offlineSnapshot.test.js tests/voiceUtils.test.js tests/push.test.js
+    node --test tests/offlineSnapshot.test.js tests/voiceUtils.test.js tests/push.test.js tests/matchView.test.js
+
+### Public WebSocket Regression
+
+From the backend directory in PowerShell:
+
+    $env:LIVE_API_URL = "https://krikbuzz-live-7wvj.onrender.com"
+    npm run test:ws:live
+    Remove-Item Env:LIVE_API_URL
+
+The script verifies concurrent fan-out, latency bounds,
+actual reconnection and historical replay.
 
 ## Main API Endpoints
 
@@ -159,8 +159,30 @@ the appropriate user role.
 - Wicket push notifications are best-effort.
 - Provider acceptance does not guarantee device display.
 - Free cloud hosting can sleep or reach resource quotas.
-- Public cloud performance verification remains pending.
+- Free-tier Gemini limits prevent universal model-generated
+  commentary coverage.
+- Grounded fallback commentary is explicitly source-labelled.
+- Hindi and Hinglish questions are supported; factual
+  answers are currently rendered in English.
+- The deployed service uses a single backend instance.
+- Production multi-instance verification remains pending.
+- Continuous service availability depends on hosting
+  and external provider limits.
 
 ## Assessment Deadline
 
 27 December 2026, 11:59 PM IST.
+
+## Security Screening
+
+Verified on 26 December 2026:
+
+- No tracked private environment or key files.
+- No matching private filenames across Git history.
+- Credential pattern scan across 27 commits: no matches.
+- Backend npm audit: zero reported vulnerabilities.
+- Frontend npm audit: zero reported vulnerabilities.
+- Private environment files protected through .gitignore.
+
+These checks are limited security screening and do not
+constitute a comprehensive security certification.

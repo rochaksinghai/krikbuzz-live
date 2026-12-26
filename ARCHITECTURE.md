@@ -21,6 +21,35 @@
       +-- Gemini API
       +-- Browser Web Push services
 
+## Core Data Model
+
+| Parent | Dependent | Relationship |
+|---|---|---|
+| teams | players | One-to-many |
+| teams | matches | Participating teams |
+| matches | innings | One-to-many |
+| innings | balls | One-to-many |
+| innings | innings_simulation_state | One-to-one when initialized |
+| users | predictions | One-to-many |
+| innings | predictions | One-to-many |
+| users | chat_messages | One-to-many |
+| matches | chat_messages | One-to-many |
+| balls | ai_jobs | Commentary jobs |
+| innings | ai_jobs | Summary jobs |
+| users | push_subscriptions | One-to-many |
+| matches | push_subscriptions | One-to-many |
+| ai_provider_state | ai_provider_requests | One-to-many |
+
+Database integrity constraints:
+
+- Unique match and delivery sequence.
+- Unique match, cycle and innings number.
+- At most one active innings per match.
+- Unique fan, innings and over prediction.
+- Unique commentary job per ball.
+- Unique summary job per innings.
+- Foreign keys protect relational integrity.
+
 ## Persistent Match State
 
 PostgreSQL stores match cycles, innings, deliveries,
@@ -77,6 +106,33 @@ validated highlights.
 
 Asynchronous jobs use database-backed claiming, retry scheduling
 and stale-worker protection.
+
+## AI Quota Management
+
+Every external Gemini request reserves a persistent
+PostgreSQL quota before contacting the provider.
+
+| Application Limit | Value |
+|---|---:|
+| Daily request budget | 450 |
+| Requests per minute | 10 |
+| Commentary daily allocation | 180 |
+| Summary daily allocation | 96 |
+| Q&A daily allocation | 60 |
+| Chat daily allocation | 100 |
+
+Background AI requests are paced.
+
+Transient provider errors receive at most one guarded
+retry. Retries consume the existing quota allocation.
+
+HTTP 429 activates a shared provider cooldown.
+
+Commentary, summaries and supported match questions
+retain database-grounded fallback behavior.
+
+Chat moderation fails closed when the provider
+is unavailable.
 
 ## Offline and Accessibility
 
@@ -141,3 +197,31 @@ Distributed deployments require a shared event transport.
 Public cloud capacity, reverse-proxy configuration,
 external provider availability and sustained uptime require
 environment-specific verification.
+
+## Scaling to 100,000 Concurrent Fans
+
+The first likely bottleneck is WebSocket fan-out,
+connection memory, network bandwidth and backpressure.
+
+At one simulated ball every 2.5 seconds, 100,000
+connected fans require approximately 40,000 ball
+event deliveries per second.
+
+Proposed scaling strategy:
+
+1. Separate simulation workers and WebSocket gateways.
+2. Horizontally scale gateways behind a load balancer.
+3. Distribute committed events through Redis.
+4. Reuse serialized events across subscribers.
+5. Enforce bounded socket buffers and backpressure.
+6. Recover missed events from PostgreSQL history.
+7. Cache public match snapshots and reduce REST polling.
+8. Load-test Redis, database connections and network egress.
+9. Introduce historical data retention policies.
+
+These are proposed scaling improvements, not a claim
+that the current deployment supports 100,000 fans.
+
+Verified public capacity: 50 concurrent clients,
+500 successful deliveries, zero missing or duplicate
+events and maximum latency upper bound of 211 ms.
