@@ -61,7 +61,7 @@ function chatError(error) {
       return 'Maximum 5 messages per 10 seconds. Please wait.';
 
     case 503:
-      return 'AI moderation is temporarily unavailable. Your message was not posted.';
+      return 'AI moderation is temporarily unavailable. Your message was not posted. Choose a pre-approved reaction instead.';
 
     default:
       return error.message || 'Unable to send message.';
@@ -78,6 +78,9 @@ export default function ChatPanel({
   const [messages, setMessages] = useState([]);
 
   const [draft, setDraft] = useState('');
+
+  const [quickReactions, setQuickReactions] =
+    useState([]);
 
   const [sending, setSending] = useState(false);
 
@@ -140,6 +143,18 @@ export default function ChatPanel({
             previous,
             result.messages || []
           )
+        );
+
+        setQuickReactions(
+          Array.isArray(result.quickReactions)
+            ? result.quickReactions
+                .filter(text =>
+                  typeof text === 'string' &&
+                  text.length > 0 &&
+                  text.length <= 100
+                )
+                .slice(0, 8)
+            : []
         );
 
         setLoaded(true);
@@ -350,6 +365,34 @@ export default function ChatPanel({
           className="chat-form"
           onSubmit={handleSubmit}
         >
+          {quickReactions.length > 0 && (
+            <div className="chat-quick-reactions">
+              <span className="muted">
+                Pre-approved reactions
+              </span>
+
+              <div
+                className="chat-reaction-buttons"
+                role="group"
+                aria-label="Pre-approved cricket reactions"
+              >
+                {quickReactions.map(reaction => (
+                  <button
+                    key={reaction}
+                    type="button"
+                    disabled={!connected || sending}
+                    onClick={() => {
+                      setDraft(reaction);
+                      setError('');
+                    }}
+                  >
+                    {reaction}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           <label htmlFor="chat-draft">
             Your message
           </label>

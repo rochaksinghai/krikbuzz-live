@@ -533,6 +533,108 @@ describe('Match chat API', () => {
     expect(response.status).toBe(201);
   }, 30000);
 
+  it('exposes the server-approved quick reactions', async () => {
+    const response = await request(app)
+      .get(CHAT_URL);
+
+    expect(response.status).toBe(200);
+
+    expect(response.body.quickReactions)
+      .toEqual([
+        'What an over!',
+        'Come on, team!',
+        'That was a brilliant delivery!',
+        'Good luck to both teams!',
+        'What an exciting match!',
+        'Well played by both teams!',
+      ]);
+  });
+
+  it('persists and broadcasts approved reactions without AI availability', async () => {
+    const fan = await createFan();
+
+    moderateChat.mockRejectedValue(
+      new HttpError(503, 'AI service is unavailable')
+    );
+
+    const response = await sendChat(
+      fan,
+      'What an over!'
+    );
+
+    expect(response.status).toBe(201);
+
+    expect(response.body.message.text)
+      .toBe('What an over!');
+
+    expect(moderateChat).not.toHaveBeenCalled();
+
+    expect(await messageCount(fan.user.id))
+      .toBe(1);
+
+    expect(publishChat)
+      .toHaveBeenCalledTimes(1);
+  });
+
+  it('does not allow arbitrary text appended to a quick reaction', async () => {
+    const fan = await createFan();
+
+    moderateChat.mockRejectedValue(
+      new HttpError(503, 'AI service is unavailable')
+    );
+
+    const text = 'What an over! Extra unreviewed content';
+
+    const response = await sendChat(
+      fan,
+      text
+    );
+
+    expect(response.status).toBe(503);
+
+    expect(moderateChat)
+      .toHaveBeenCalledWith(text);
+
+    expect(await messageCount(fan.user.id))
+      .toBe(0);
+
+    expect(publishChat)
+      .not.toHaveBeenCalled();
+  });
+
+  it('enforces the same rate limit for quick reactions', async () => {
+    const fan = await createFan();
+
+    moderateChat.mockRejectedValue(
+      new HttpError(503, 'AI service is unavailable')
+    );
+
+    const responses = await Promise.all(
+      Array.from(
+        { length: 6 },
+        () => sendChat(fan, 'What an over!')
+      )
+    );
+
+    expect(
+      responses.filter(
+        response => response.status === 201
+      )
+    ).toHaveLength(5);
+
+    expect(
+      responses.filter(
+        response => response.status === 429
+      )
+    ).toHaveLength(1);
+
+    expect(moderateChat)
+      .not.toHaveBeenCalled();
+
+    expect(await messageCount(fan.user.id))
+      .toBe(5);
+  }, 30000);
+
   it('returns no more than fifty history records', async () => {
     const response = await request(app)
       .get(CHAT_URL);

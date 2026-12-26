@@ -17,6 +17,7 @@ import {
 import {
   sendChatMessage,
   getChatHistory,
+  QUICK_REACTIONS,
 } from '../services/chat.service.js';
 
 const router = Router();
@@ -42,6 +43,7 @@ router.get(
 
       return res.status(200).json({
         messages,
+        quickReactions: QUICK_REACTIONS,
       });
     } catch (error) {
       return next(error);

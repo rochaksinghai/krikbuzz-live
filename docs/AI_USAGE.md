@@ -773,3 +773,50 @@ Real-provider verification:
 
 Historical production benchmark measurements are retained
 without presenting local results as cloud measurements.
+
+
+## Phases 36-39 - Final Evaluation Improvements
+
+Date: 26 December 2026.
+
+AI assistance was used for production verification scripts,
+responsive analytics validation, quota-resilient chat
+reactions, regression tests and documentation.
+
+Production evidence at revision dc79878:
+
+- Twelve matching grounded commentary events received
+  on each of two cloud instances.
+- Twenty-four total matching commentary deliveries.
+- No duplicate matched commentary deliveries.
+- Identical source metadata and commentary text.
+- Representative persisted commentary verified.
+- Desktop analytics verified.
+- 320px mobile page and chart overflow: zero pixels.
+- Actual audible answer playback confirmed by the user.
+
+Local quick-reaction verification:
+
+- Six exact server-approved cricket reactions implemented.
+- Custom messages retain existing AI moderation.
+- Approved reactions remain available without provider calls.
+- Authentication, persistence and rate limits unchanged.
+- Modified reaction text still requires moderation.
+- Four additional chat contract tests passed.
+- Backend: 453 tests passed across 31 suites.
+- Frontend: 35 tests passed.
+- Combined: 488 tests passed.
+- Production frontend build passed.
+- Local 50-client WebSocket test: 150 deliveries.
+- Maximum observed local latency: 27 ms.
+
+Remaining limitations:
+
+- Production quick-reaction verification is pending.
+- Real Gemini compact batch verification is pending.
+- Actual device notification display is unconfirmed.
+- Free hosting does not guarantee continuous availability.
+- Arbitrary chat moderation remains provider-dependent.
+
+The audible playback result supersedes the earlier
+unconfirmed playback entries in this chronological log.

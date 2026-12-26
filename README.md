@@ -49,7 +49,9 @@ Do not enter personal information into the shared account.
 - Persistent sequence numbers and reconnect replay.
 - Fan authentication and administrator authorization.
 - Transactional next-over predictions and leaderboard.
-- Real-time fan chat with AI moderation.
+- Real-time fan chat with AI moderation of custom messages.
+- Server-approved quick reactions that remain available
+  during AI provider outages.
 - Database-grounded Gemini commentary.
 - Natural-language match questions.
 - Automated three-highlight innings summaries.
@@ -84,9 +86,9 @@ Verification date: 26 December 2026.
 
 | Test Suite | Result |
 |---|---:|
-| Backend | 449 passed across 31 suites |
+| Backend | 453 passed across 31 suites |
 | Frontend | 35 passed |
-| Combined | 484 passed |
+| Combined | 488 passed |
 | Production frontend build | Passed |
 | Backend dependency audit | 0 reported vulnerabilities |
 | Frontend dependency audit | 0 reported vulnerabilities |
@@ -143,6 +145,19 @@ with identical message IDs, verifying Redis Pub/Sub.
 The primary runs the simulator and background workers.
 The secondary is a dedicated verification gateway.
 
+### Additional Distributed Verification
+
+Application revision: dc79878.
+
+- Both independently deployed cloud instances connected.
+- Commentary sequences 11737 through 11748 verified.
+- Twelve matching commentary events on each instance.
+- Twenty-four total WebSocket commentary deliveries.
+- Zero duplicate deliveries among the matched events.
+- Identical commentary text and source metadata.
+- Database persistence verified for a representative event.
+- All observed events used the grounded match-data source.
+
 ### Quota-Aware AI Commentary
 
 - Default commentary batches support up to 24 deliveries.
@@ -177,8 +192,11 @@ compact-mode throughput remains unverified.
 - Public wicket subscription activation verified.
 - Real push provider acceptance verified.
 
-Actual device notification display and audible answer
-playback remain separate verification tasks.
+Actual audible answer playback was verified in the
+public application on 26 December 2026.
+
+Actual operating-system notification display remains
+unconfirmed.
 
 ### Frontend Reliability
 
@@ -186,9 +204,28 @@ playback remain separate verification tasks.
 - Verified exactly one wicket notification panel after deployment.
 - Added a regression test for distinct component keys.
 - Corrected prediction display encoding.
+- Live over-by-over analytics verified on desktop and
+  at a 320px mobile viewport.
+- Zero horizontal page and chart overflow observed.
+- Audible answer playback confirmed in Chrome.
 - Verified zero horizontal page overflow at 320px and 390px.
 - Verified one notification panel in the signed-in
   320px mobile viewport.
+
+### Quota-Resilient Fan Chat
+
+Six exact cricket reactions are approved by the server.
+
+These fixed reactions do not require an external AI
+request and retain authentication, persistence, rate
+limiting and WebSocket distribution.
+
+Arbitrary user text still requires AI moderation.
+During provider failure, unreviewed messages are rejected
+rather than silently approved.
+
+The four new chat regression tests passed locally.
+Production quick-reaction verification is pending.
 
 ## Local Setup
 

@@ -125,8 +125,10 @@ Public distributed verification:
 The primary remains the full-featured evaluator URL.
 The secondary is a distributed verification gateway.
 
-Actual device notification display and audible answer
-playback remain unconfirmed.
+Actual audible answer playback has been user-verified.
+
+Actual operating-system notification display remains
+unconfirmed.
 
 Free-tier hosting does not guarantee uninterrupted
 availability throughout the assessment period.
@@ -147,3 +149,25 @@ remove recorded fallback commentary.
 
 The compact worker uses the existing persistent quota
 controls. It does not bypass provider limits.
+
+
+## Additional Production Verification
+
+Revision dc79878 was deployed on both public services.
+
+Verified:
+
+- Cross-instance commentary: 24 matched deliveries
+  across two subscribers, without duplicate events.
+- Identical commentary source and text.
+- Representative PostgreSQL persistence.
+- Desktop and 320px mobile analytics.
+- Zero horizontal page and chart overflow.
+- Audible answer playback.
+
+Check both service revisions after every code deployment.
+If the gateway is outdated, manually deploy the latest
+commit before cross-instance verification.
+
+The newer quick-reaction feature requires a separate
+production verification.

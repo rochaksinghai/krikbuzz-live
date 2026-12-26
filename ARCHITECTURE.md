@@ -165,8 +165,19 @@ HTTP 429 activates a shared provider cooldown.
 Commentary, summaries and supported match questions
 retain database-grounded fallback behavior.
 
-Chat moderation fails closed when the provider
-is unavailable.
+Chat moderation fails closed for arbitrary user text
+when the provider is unavailable.
+
+A small server-owned list of six exact pre-approved
+cricket reactions remains available without external
+AI calls.
+
+The same five-message-per-ten-second rate limit,
+fan authorization, persistence and event publication
+path applies to both reactions and custom chat.
+
+Modified or appended text is not considered an approved
+reaction and must pass normal AI moderation.
 
 ## Offline and Accessibility
 
@@ -287,6 +298,10 @@ Verified distributed benchmark:
 - Primary maximum latency upper bound: 245 ms.
 - Secondary maximum latency upper bound: 138 ms.
 - Identical chat message delivered once on each instance.
+- Twelve identical grounded commentary events delivered
+  to each instance at revision dc79878.
+- Zero duplicates among the matched commentary events.
+- Commentary source and representative persistence verified.
 
 These measurements are observed test results,
 not maximum capacity guarantees.

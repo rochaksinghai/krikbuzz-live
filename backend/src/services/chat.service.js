@@ -17,6 +17,15 @@ import {
 
 const MESSAGE_LIMIT = 5;
 
+export const QUICK_REACTIONS = Object.freeze([
+  'What an over!',
+  'Come on, team!',
+  'That was a brilliant delivery!',
+  'Good luck to both teams!',
+  'What an exciting match!',
+  'Well played by both teams!',
+]);
+
 async function reserveChatAttempt(
   matchId,
   userId
@@ -116,7 +125,11 @@ export async function sendChatMessage({
     user.id
   );
 
-  const allowed = await moderateChat(text);
+  // Only exact server-approved phrases avoid a provider call.
+  // All arbitrary user text still requires AI moderation.
+  const allowed = QUICK_REACTIONS.includes(text)
+    ? true
+    : await moderateChat(text);
 
   if (allowed !== true) {
     throw new HttpError(
