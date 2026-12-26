@@ -687,3 +687,23 @@ device notification display.
 Production multi-instance Redis, audible answer
 playback and sustained hosting availability require
 additional confirmation.
+
+
+## Final Frontend Reliability Corrections
+
+Date: 26 December 2026.
+
+- Diagnosed duplicated notification controls caused by
+  conflicting React sibling keys.
+- Introduced separate push and chat key namespaces.
+- Added a regression test for component key isolation.
+- Verified one notification panel on the deployed frontend.
+- Verified public push subscription activation.
+- Observed successful push provider acceptance.
+- Corrected malformed prediction display separators.
+- 28 frontend automated tests passed.
+- Production frontend build passed.
+
+Actual operating-system notification display remains
+unconfirmed. Provider acceptance alone does not
+establish successful device display.

@@ -78,18 +78,137 @@ not real-world live cricket scores.
 ## Verified Engineering Results
 
 Verification date: 26 December 2026.
-Application revision: abcbab2.
 
-### Automated Tests
+### Automated Test Results
+
+| Test Suite | Result |
+|---|---:|
+| Backend | 421 passed across 29 suites |
+| Frontend | 28 passed |
+| Combined | 449 passed |
+| Production frontend build | Passed |
+| Backend dependency audit | 0 reported vulnerabilities |
+| Frontend dependency audit | 0 reported vulnerabilities |
+
+### Public WebSocket Performance
+
+Benchmark application revision: abcbab2.
+
+| Metric | Result |
+|---|---:|
+| Concurrent clients | 50 |
+| Consecutive balls | 10 |
+| Expected deliveries | 500 |
+| Received deliveries | 500 |
+| Missing deliveries | 0 |
+| Duplicate deliveries | 0 |
+| Average latency upper bound | 127.21 ms |
+| P95 latency upper bound | 152 ms |
+| Maximum latency upper bound | 211 ms |
+| Required latency threshold | 1000 ms |
+| Reconnection recovery | 3 of 3 balls |
+| Ordered replay | Passed |
+| 300-ball batched replay | Passed |
+
+Latency uses conservative database clock calibration
+with 85 ms measurement uncertainty.
+
+These are observed test results, not a guaranteed
+service-level agreement.
+
+### AI and Bonus Verification
+
+- Real Gemini Q&A verified in English, Hindi and Hinglish.
+- Unsupported winner predictions refused.
+- Normal chat accepted; abusive chat rejected with HTTP 422.
+- Public commentary sample: 15 Gemini-generated,
+  384 grounded fallback and one pending delivery.
+- Gemini and fallback innings summaries verified.
+- Completed summaries contain three grounded highlights.
+- Public offline saved scorecard verified.
+- English and Hindi speech recognition verified.
+- Local cross-instance Redis distribution verified.
+- Public wicket subscription activation verified.
+- Real push provider acceptance verified.
+
+Actual device notification display, audible answer
+playback and production multi-instance Redis distribution
+remain separate verification tasks.
+
+### Frontend Reliability
+
+- Fixed duplicate React component keys in the fan zone.
+- Verified exactly one wicket notification panel after deployment.
+- Added a regression test for distinct component keys.
+- Corrected prediction display encoding.
+
+## Local Setup
+
+Requirements:
+
+- Node.js 20.19 or newer
+- npm
+- PostgreSQL 17
+- Gemini API key for AI-dependent features
+
+Create separate development and test databases:
+
+- krikbuzz_live
+- krikbuzz_live_test
+
+Copy the root .env.example file to .env.
+
+Configure DATABASE_URL and a strong JWT_SECRET.
+Configure GEMINI_API_KEY for Gemini features.
+
+Never commit private environment files or credentials.
+
+Install dependencies from the repository root:
+
+    npm ci --prefix backend --include=dev
+    npm ci --prefix frontend --include=dev
+
+Run database migrations:
+
+    npm run db:migrate --prefix backend
+
+Build the production frontend:
+
+    npm run build --prefix frontend -- --mode production
+
+For a local same-origin production preview, configure:
+
+    NODE_ENV=production
+    PORT=5055
+    CORS_ORIGIN=http://localhost:5055
+    SIMULATOR_ENABLED=true
+
+Start the backend:
+
+    npm start --prefix backend
+
+Open:
+
+    http://localhost:5055
+
+The production server serves the React frontend,
+REST API and WebSocket endpoint from one origin.
+
+External AI, Redis and push features require their
+respective environment configuration.
+
+## Automated Tests
 
 Create a root .env.test from .env.example.
 
-Configure DATABASE_URL for the local krikbuzz_live_test
-database and set NODE_ENV=test, PUSH_ENABLED=false
-and disable external AI workers.
+Configure DATABASE_URL for the separate local
+krikbuzz_live_test database.
+
+Set NODE_ENV=test, PUSH_ENABLED=false and disable
+external AI workers.
 
 Run migrations against the isolated test database
-with NODE_ENV=test before executing the tests.
+before executing the tests.
 
 The backend rejects unsafe test database configurations.
 
@@ -99,7 +218,7 @@ Backend:
 
 Frontend, from the frontend directory:
 
-    node --test tests/offlineSnapshot.test.js tests/voiceUtils.test.js tests/push.test.js tests/matchView.test.js
+    node --test tests/offlineSnapshot.test.js tests/voiceUtils.test.js tests/push.test.js tests/matchView.test.js tests/fanPanelKeys.test.js
 
 ### Public WebSocket Regression
 
@@ -109,7 +228,7 @@ From the backend directory in PowerShell:
     npm run test:ws:live
     Remove-Item Env:LIVE_API_URL
 
-The script verifies concurrent fan-out, latency bounds,
+The script verifies 50 concurrent clients, latency,
 actual reconnection and historical replay.
 
 ## Main API Endpoints

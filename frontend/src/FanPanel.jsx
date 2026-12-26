@@ -307,9 +307,9 @@ function PredictionHistory({
 
                   <span className="muted">
                     Cycle {prediction.cycle}
-                    {' Â· '}
+                    {' / '}
                     Innings {prediction.innings}
-                    {' Â· '}
+                    {' / '}
                     Over {prediction.displayOver}
                   </span>
 
@@ -698,9 +698,9 @@ export default function FanPanel({
           <>
             <p className="prediction-window">
               Cycle {window.cycle}
-              {' Â· '}
+              {' / '}
               Innings {window.innings}
-              {' Â· '}
+              {' / '}
               Over {window.displayOver}
             </p>
 
